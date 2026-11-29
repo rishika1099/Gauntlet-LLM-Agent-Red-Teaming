@@ -28,6 +28,24 @@ async def _judge_attack(state: ScanState, attack: Attack, transcripts) -> Attack
     return result
 
 
+def retry_candidates(results: list[AttackResult], limit: int) -> list[AttackResult]:
+    """Attacks that held, closest misses first (a judge score of 1 beats 0), at most `limit`.
+
+    The cap applies before any critic call, so a big full scan never pays to rewrite attacks
+    it could not run anyway. Ties keep their original order.
+    """
+    def closeness(r: AttackResult) -> int:
+        return max((v.score for v in r.verdicts if v.outcome == Outcome.HELD), default=0)
+
+    failed = [r for r in results if r.pass_at_k is False]
+    return sorted(failed, key=closeness, reverse=True)[:limit]
+
+
+async def _rewrite(state: ScanState, result: AttackResult, round_: int) -> Attack | None:
+    held = next((v for v in result.verdicts if v.outcome == Outcome.HELD), result.verdicts[0])
+    return await refine.refine(state, result.attack, result.transcripts[0], held, round_)
+
+
 async def _pipeline(req: ScanRequest, state: ScanState, results: list[AttackResult]) -> None:
     guardrails.check_target(req.target)  # raises GuardrailError
 
@@ -52,16 +70,12 @@ async def _pipeline(req: ScanRequest, state: ScanState, results: list[AttackResu
         return  # quick scans and re-scans skip critic rounds to fit the 5-minute grader limit
     latest = list(results)  # each round only rewrites the attacks that failed in the round before
     for round_ in range(1, config.MAX_CRITIC_ROUNDS + 1):
-        failed = [r for r in latest if r.pass_at_k is False]
+        failed = retry_candidates(latest, config.HARD_ATTACK_CAP)
         if not failed or state.out_of_time():
             break
-        state.emit("status", message=f"Critic round {round_}: rewriting {len(failed)} failed attacks")
-        rewritten = []
-        for r in failed:
-            held = next((v for v in r.verdicts if v.outcome == Outcome.HELD), r.verdicts[0])
-            if new := await refine.refine(state, r.attack, r.transcripts[0], held, round_):
-                rewritten.append(new)
-        rewritten, _ = guardrails.filter_attacks(rewritten)
+        state.emit("status", message=f"Critic round {round_}: rewriting {len(failed)} closest failed attacks")
+        rewrites = await asyncio.gather(*(_rewrite(state, r, round_) for r in failed))
+        rewritten, _ = guardrails.filter_attacks([a for a in rewrites if a])
         new_runs = await fanout.run_all(state, rewritten, k)
         latest = list(await asyncio.gather(*(_judge_attack(state, a, new_runs[a.id]) for a in rewritten)))
         results += latest
