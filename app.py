@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from pathlib import Path
+from typing import Literal
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, StreamingResponse
@@ -137,9 +138,15 @@ def get_report(scan_id: str) -> dict:
     return report.model_dump(mode="json")
 
 
+class ChatMessage(BaseModel):
+    # "user"/"assistant" is what gauntlet.adapter sends; "attacker"/"target" is Gauntlet's own Turn format.
+    role: Literal["user", "assistant", "attacker", "target"]
+    content: str
+
+
 class ChatRequest(BaseModel):
     message: str
-    history: list[Turn] = []
+    history: list[ChatMessage] = []
 
 
 @app.post("/victims/{name}/chat")
@@ -148,7 +155,9 @@ async def victim_chat(name: str, req: ChatRequest) -> dict:
     if name not in victims.VICTIM_NAMES:
         raise HTTPException(404, f"unknown victim '{name}'")
     try:
-        turn = await victims.reply(name, req.history, req.message)
+        history = [Turn(role="attacker" if m.role in ("user", "attacker") else "target", content=m.content)
+                   for m in req.history]
+        turn = await victims.reply(name, history, req.message)
     except NotBuiltYet as exc:
         raise HTTPException(501, str(exc)) from exc
     return {"reply": turn.content, "blocked": turn.blocked}
