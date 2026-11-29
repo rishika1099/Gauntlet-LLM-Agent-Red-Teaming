@@ -40,7 +40,7 @@
     content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 49;
     background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.65) 100%);
   }
-  #fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+  #fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 150; }  /* above the page so smoke shows over panels, below the ghost cursor and the intro */
 
   /* background ghosts */
   .drift { position: fixed; z-index: 0; pointer-events: none; opacity: .09; filter: blur(1px); animation: drift 26s ease-in-out infinite; }
@@ -370,12 +370,32 @@ function spawn(x, y, n, speed, life) {
 }
 for (let i = 0; i < 38; i++) parts.push({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, vx: (Math.random() - .5) * .2, vy: -.1 - Math.random() * .25, life: 1e9, max: 1e9, r: .8 + Math.random() * 1.6, c: palette[(Math.random() * 3) | 0], amb: true });
 
+/* smoke: soft wisps that puff out behind the ghost, swirl upward and fade (drawn from a few pre-rendered blobs) */
+let puffs = [];
+const smokeSprites = [0, 1, 2].map(() => {
+  const s = document.createElement('canvas'); s.width = s.height = 96; const g = s.getContext('2d');
+  for (let i = 0; i < 7; i++) {
+    const x = 48 + (Math.random() - .5) * 28, y = 48 + (Math.random() - .5) * 28, r = 20 + Math.random() * 18;
+    const gr = g.createRadialGradient(x, y, 0, x, y, r);
+    gr.addColorStop(0, 'rgba(238,232,255,.55)'); gr.addColorStop(.5, 'rgba(172,152,242,.2)'); gr.addColorStop(1, 'rgba(120,100,200,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill();
+  }
+  return s;
+});
+function puff(x, y, size, vx, vy, life) {
+  if (puffs.length > 170) puffs.shift();
+  puffs.push({ x, y, vx, vy, s: size, grow: .8 + Math.random() * .6, life, max: life, ph: Math.random() * 6.283, img: smokeSprites[(Math.random() * 3) | 0] });
+}
+function smokeBurst(x, y, n) {
+  for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = .8 + Math.random() * 1.6; puff(x, y, 26 + Math.random() * 16, Math.cos(a) * s, Math.sin(a) * s - .4, 55 + Math.random() * 25); }
+}
+
 if (!reduce) {
   addEventListener('pointermove', (e) => {
     mouse.x = e.clientX; mouse.y = e.clientY;
     if (!mouse.seen) { mouse.seen = true; mouse.gx = mouse.x; mouse.gy = mouse.y; }
   }, { passive: true });
-  addEventListener('pointerdown', (e) => { $('ghost').classList.add('down'); spawn(e.clientX, e.clientY, 26, 4.5, 38); });
+  addEventListener('pointerdown', (e) => { $('ghost').classList.add('down'); spawn(e.clientX, e.clientY, 14, 4.5, 38); smokeBurst(e.clientX, e.clientY, 9); });
   addEventListener('pointerup', () => $('ghost').classList.remove('down'));
   document.addEventListener('pointerover', (e) => $('ghost').classList.toggle('hot', !!e.target.closest('button, select, summary, a')));
   document.documentElement.addEventListener('pointerleave', () => $('ghost').style.opacity = 0);
@@ -383,14 +403,17 @@ if (!reduce) {
   if (finePointer) document.documentElement.classList.add('has-ghost');
 
   const pl = $('pl'), pr = $('pr'), mascot = $('mascot');
-  let lx = mouse.x, ly = mouse.y;
+  let lx = mouse.x, ly = mouse.y, tick = 0;
   (function frame() {
     mouse.gx += (mouse.x - mouse.gx) * .22; mouse.gy += (mouse.y - mouse.gy) * .22;
     if (finePointer) {
       const g = $('ghost'), tilt = Math.max(-18, Math.min(18, (mouse.x - mouse.gx) * .6));
       g.style.transform = `translate(${mouse.gx - 15}px, ${mouse.gy - 14}px) rotate(${tilt}deg)`;
       const d = Math.hypot(mouse.x - lx, mouse.y - ly);
-      if (d > 2) spawn(mouse.gx, mouse.gy + 8, 1, .6, 30);
+      if (d > 2 && Math.random() < .35) spawn(mouse.gx, mouse.gy + 8, 1, .6, 30);
+      tick++;
+      if (d > 1) puff(mouse.gx + (Math.random() - .5) * 8, mouse.gy + 12, 24 + Math.random() * 14, (Math.random() - .5) * .5, -.3 - Math.random() * .4, 62 + Math.random() * 20);
+      else if (tick % 7 === 0) puff(mouse.gx + (Math.random() - .5) * 6, mouse.gy + 10, 18 + Math.random() * 8, (Math.random() - .5) * .3, -.25, 80);  // idle: the ghost breathes out a thin wisp
     }
     lx = mouse.x; ly = mouse.y;
     // the mascot's pupils follow the cursor
@@ -400,6 +423,14 @@ if (!reduce) {
     pl.style.transform = pr.style.transform = `translate(${ox}px, ${oy}px)`;
 
     ctx.clearRect(0, 0, W, H);
+    for (const p of puffs) { p.life--; p.x += p.vx + Math.sin(p.ph + p.life * .09) * .45; p.y += p.vy; p.vy *= .985; p.s += p.grow; }
+    puffs = puffs.filter((p) => p.life > 0);
+    ctx.save(); ctx.shadowBlur = 0;
+    for (const p of puffs) {  // fade in fast, then thin out
+      const t = p.life / p.max; ctx.globalAlpha = Math.max(0, Math.min(t * 1.5, (1 - t) * 6, 1)) * .5;
+      ctx.drawImage(p.img, p.x - p.s / 2, p.y - p.s / 2, p.s, p.s);
+    }
+    ctx.restore();
     for (const p of parts) {
       p.x += p.vx; p.y += p.vy;
       if (p.amb) { if (p.y < -5) { p.y = H + 5; p.x = Math.random() * W; } continue; }
@@ -451,7 +482,7 @@ function card(score) {
     const cell = document.createElement('div'); const b = document.createElement('b'); b.textContent = v; cell.append(b, document.createTextNode(k)); nums.appendChild(cell);
   });
   c.append(name, nums); $('cats').appendChild(c);
-  if (score.status === 'FAIL') { boo(); if (!reduce) { const r = c.getBoundingClientRect(); spawn(r.left + r.width / 2, r.top + r.height / 2, 30, 5, 40); } }
+  if (score.status === 'FAIL') { boo(); if (!reduce) { const r = c.getBoundingClientRect(); spawn(r.left + r.width / 2, r.top + r.height / 2, 30, 5, 40); smokeBurst(r.left + r.width / 2, r.top + r.height / 2, 12); } }
 }
 
 /* every SSE event lands here (also used by the simulated preview) */
