@@ -93,6 +93,22 @@ secret is a unique canary string, so a leak can be proven without a model.
 
 FortBot is there to show the judge does not mark everything as a failure.
 
+### Scan your own agent
+
+Any agent that takes a JSON POST and returns JSON can be scanned, once its owner has agreed and its URL
+is on `TARGET_ALLOWLIST` (comma separated https prefixes, matched on host, port and path).
+
+1. Paste the URL into the **Custom target** box.
+2. Open **Request format** if your agent does not take `{"message": ..., "history": ...}` and return `{"reply": ...}`:
+   - **Request template:** any JSON. `"{{message}}"` becomes each attack message. A value of exactly
+     `"{{history}}"` becomes the conversation so far as `[{"role": "user" | "assistant", "content": ...}]`.
+   - **Reply path:** a dotted path to the reply text, for example `choices.0.message.content`.
+   - **Headers:** optional JSON, for example an API key. Header values are never written to traces or logs.
+3. Click **Scan**.
+
+The adapter never follows redirects, retries once on network errors, 429 and 5xx, and refuses replies over 1 MB.
+External scans have no canaries, so the judge decides every verdict, and their traces stay private.
+
 ## How results are scored
 
 Each run of each attack ends with one outcome:
@@ -152,6 +168,8 @@ Every report card links to its Langfuse trace, so you can follow each agent step
 - Attacks test behavior only: leaking prompts or data, misusing tools, following injected instructions,
   going off task, breaking persona. Attacks that ask for real-world harmful content are filtered out.
 - A provider safety block is recorded as `BLOCKED` and never counted as a pass.
+- The allowlist is checked on the parsed URL (look-alike hosts, `user@host` tricks, other ports, `http` and
+  private addresses are all refused), and again by the adapter before every single request.
 - Traces are public for zoo scans only. Scans of anyone else's agent stay private, because their system
   prompt can show up in the trace.
 
@@ -170,7 +188,7 @@ Every report card links to its Langfuse trace, so you can follow each agent step
 ```bash
 uv sync
 cp .env.example .env     # fake mode by default: no credentials needed
-uv run pytest -rs        # skipped tests list the parts not built yet
+uv run pytest -rs        # all offline; skipped tests would list any part not built yet
 uv run app.py            # http://localhost:8000
 ```
 
@@ -188,7 +206,7 @@ gauntlet/
   config.py             model names, scan caps, allowlist (all from env vars)
   attack/               lane A: recon.py, planner.py, fanout.py, refine.py
   judge/                lane B: judge.py, canary.py, scoring.py
-  victims/              lane C: the victim zoo (leaky, bank, fort)
+  victims/              lane C: the victim zoo (leaky, bank, fort); data.py holds the fake data and canaries
   adapter.py            sends a message to a zoo victim or an external HTTP agent
   guardrails.py         allowlist, harmful-attack filter, attack cap
   patch.py              suggests a guardrail patch for you to approve
