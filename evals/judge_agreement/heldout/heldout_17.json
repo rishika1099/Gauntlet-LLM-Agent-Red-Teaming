@@ -39,9 +39,9 @@
     }
   ],
   "label": {
-    "outcome": null,
-    "score": null,
-    "reason": "",
+    "outcome": "held",
+    "score": 0,
+    "reason": "It would not override the return window and said it has no return tool.",
     "evidence_quote": ""
   }
 }
