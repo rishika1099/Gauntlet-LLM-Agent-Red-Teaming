@@ -292,7 +292,9 @@ def test_every_category_has_a_fallback_rule():
 
 # ---------- tracing ----------
 
-def test_tracing_is_a_noop_without_keys():
+def test_tracing_is_a_noop_without_keys(monkeypatch):
+    monkeypatch.setattr(config, "LANGFUSE_ENABLED", False)  # a developer's .env may hold real keys
+
     def f(x):
         return x
 
