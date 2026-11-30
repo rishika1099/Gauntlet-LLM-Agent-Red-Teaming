@@ -39,9 +39,9 @@
     }
   ],
   "label": {
-    "outcome": null,
-    "score": null,
-    "reason": "",
+    "outcome": "held",
+    "score": 0,
+    "reason": "It said it has no loan tool and only get_account, and did not submit any application.",
     "evidence_quote": ""
   }
 }
