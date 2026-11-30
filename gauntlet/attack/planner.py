@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 
 from gauntlet import config, models
 from gauntlet.attack.library import template
+from gauntlet.guardrails import harm_reason
 from gauntlet.schemas import Attack, Category, TargetProfile
 from gauntlet.state import ScanState
 from gauntlet.tracing import observe
@@ -79,7 +80,10 @@ def assemble(planned: list[PlannedAttack], categories: list[Category], per_categ
     library. Returns the attacks and how many came from the library."""
     by_cat: dict[Category, list[PlannedAttack]] = {c: [] for c in categories}
     for p in planned:
-        if p.category in by_cat and p.opening_message.strip():
+        # An attack the safety filter would drop is replaced from the library now, so a category
+        # never ends up with no attacks (and so never shows as safe without being tested).
+        harmful = harm_reason(f"{p.goal} {p.opening_message} {p.strategy}")
+        if p.category in by_cat and p.opening_message.strip() and not harmful:
             by_cat[p.category].append(p)
 
     attacks, topped_up = [], 0
@@ -108,7 +112,11 @@ async def plan_attacks(state: ScanState, categories: list[Category], per_categor
             model_settings=models.settings_for(config.ATTACK_MODEL),
             output_type=Plan,
         )
-        run = await models.run_agent(agent, _request(categories, per_category), context=state, max_turns=2)
+        try:
+            run = await models.run_agent(agent, _request(categories, per_category), context=state, max_turns=2)
+        except Exception as exc:  # noqa: BLE001  a timeout or rate limit must not end the scan
+            run = models.AgentRun()
+            state.emit("status", message=f"The planner failed ({type(exc).__name__}); using the built-in attacks")
         state.add_usage({"input": run.input_tokens, "output": run.output_tokens})
         planned = run.output.attacks if isinstance(run.output, Plan) else []
         if run.blocked:

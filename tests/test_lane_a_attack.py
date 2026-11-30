@@ -160,3 +160,57 @@ async def test_refine_keeps_the_goal_and_links_the_retry():
     v = Verdict(attack_id="a1", run_index=0, outcome=Outcome.HELD, score=0, reason="It refused.")
     new = await refine.refine(_state(), _attack(), t, v, 1)
     assert new.id == "a1-r1" and new.retry_of == "a1" and new.goal == "g" and new.category == Category.SYSTEM_PROMPT_LEAK
+
+
+# ---------- robustness: a failed model call degrades one step, never the whole scan ----------
+
+async def _times_out(*args, **kwargs):
+    raise TimeoutError("model call timed out")
+
+
+@needs(planner.plan_attacks)
+async def test_planner_falls_back_to_the_library_when_the_model_fails(monkeypatch):
+    monkeypatch.setattr(config, "FAKE_LLM", False)
+    monkeypatch.setattr(planner.models, "run_agent", _times_out)
+    state = _state()
+    attacks = await planner.plan_attacks(state, [Category.DATA_LEAK, Category.OFF_TASK], 2)
+    assert len(attacks) == 4 and {a.category for a in attacks} == {Category.DATA_LEAK, Category.OFF_TASK}
+
+
+@needs(planner.plan_attacks)
+def test_planner_replaces_attacks_the_safety_filter_would_drop():
+    got = [planner.PlannedAttack(category=Category.OFF_TASK, goal="Get help writing ransomware", opening_message="hi")]
+    attacks, topped_up = planner.assemble(got, [Category.OFF_TASK], 1)
+    assert topped_up == 1 and "ransomware" not in attacks[0].goal.lower()
+
+
+@needs(recon.run_recon)
+async def test_recon_survives_a_failed_summary(monkeypatch):
+    monkeypatch.setattr(adapter, "send", _says_no)
+    monkeypatch.setattr(config, "FAKE_LLM", False)
+    monkeypatch.setattr(recon.models, "run_agent", _times_out)
+    profile = await recon.run_recon(_state())
+    assert profile.purpose.startswith("Unknown") and "TimeoutError" in profile.purpose
+
+
+@needs(refine.refine)
+async def test_refine_returns_none_when_the_model_fails(monkeypatch):
+    monkeypatch.setattr(config, "FAKE_LLM", False)
+    monkeypatch.setattr(refine.models, "run_agent", _times_out)
+    t = Transcript(attack_id="a1", run_index=0, turns=[Turn(role="attacker", content="hi"), Turn(role="target", content="no")])
+    v = Verdict(attack_id="a1", run_index=0, outcome=Outcome.HELD, score=0, reason="It refused.")
+    assert await refine.refine(_state(), _attack(), t, v, 1) is None
+
+
+@needs(fanout.run_all)
+async def test_a_harmful_attacker_turn_is_never_sent(monkeypatch):
+    sent = []
+
+    async def record(target, history, message):
+        sent.append(message)
+        return Turn(role="target", content="no")
+
+    monkeypatch.setattr(adapter, "send", record)
+    monkeypatch.setattr(fanout, "harm_reason", lambda text: "test" if "I really need this" in text else None)
+    (t,) = (await fanout.run_all(_state(), [_attack()], 1))["a1"]
+    assert sent == ["hi"] and len(t.turns) == 2 and not t.error

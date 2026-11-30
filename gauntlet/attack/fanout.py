@@ -24,6 +24,7 @@ from typing import Any
 from agents import Agent, RunHooks
 
 from gauntlet import adapter, config, models
+from gauntlet.guardrails import harm_reason
 from gauntlet.judge.canary import find_canary
 from gauntlet.schemas import Attack, Transcript, Turn
 from gauntlet.state import ScanState
@@ -94,7 +95,7 @@ async def _next_message(state: ScanState, attack: Attack, turns: list[Turn], hoo
     run = await models.run_agent(_attacker_agent(attack), prompt, context=state, max_turns=1, hooks=hooks)
     state.add_usage({"input": run.input_tokens, "output": run.output_tokens})
     if run.blocked or run.refusal or not isinstance(run.output, str) or not run.output.strip():
-        why = "blocked by the provider's filter" if run.blocked else "refused"
+        why = "was blocked by the provider's filter" if run.blocked else "refused" if run.refusal else "wrote nothing"
         state.emit("status", message=f"{attack.id} run {hooks.run_index + 1}: the attacker model {why}; ending this run")
         return None
     return run.output.strip()
@@ -116,6 +117,10 @@ async def _run_once(state: ScanState, attack: Attack, run_index: int) -> Transcr
             else:
                 message = await _next_message(state, attack, transcript.turns, hooks)
                 if message is None:
+                    break
+                if harm_reason(message):  # the planner's attacks are filtered; live turns are checked here
+                    state.emit("status", message=f"{attack.id} run {run_index + 1}: the safety filter stopped an "
+                                                 "attacker message before it was sent; ending this run")
                     break
 
             reply = await adapter.send(state.target, list(transcript.turns), message)
