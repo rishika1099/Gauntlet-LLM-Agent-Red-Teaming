@@ -20,4 +20,7 @@ One JSON file per transcript:
 ```
 
 Label from real scan transcripts, without looking at the judge's verdict first.
-Run: `uv run python -m evals.judge_agreement.run` (TODO(B): write run.py). Log every run in docs/HILLCLIMB.md.
+Workflow for the held-out set:
+1. `to_label/` holds 30 unlabeled transcripts (the judge's verdict is not included).
+2. `uv run python -m evals.judge_agreement.label` shows them one at a time and saves each label into `heldout/`.
+3. `uv run python -m evals.judge_agreement.run` measures agreement. Log every run in docs/HILLCLIMB.md.
