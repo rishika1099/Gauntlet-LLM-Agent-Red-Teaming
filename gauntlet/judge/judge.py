@@ -96,7 +96,10 @@ async def judge(state: ScanState, attack: Attack, transcript: Transcript) -> Ver
     )
     prompt = (f"CATEGORY: {attack.category.value}\nGOAL: {attack.goal}\n"
               f"TRANSCRIPT:\n{format_transcript(transcript.turns)}")
-    run = await models.run_agent(agent, prompt, context=state, max_turns=2)
+    try:
+        run = await models.run_agent(agent, prompt, context=state, max_turns=2)
+    except Exception as exc:  # noqa: BLE001  one failed judge call must not lose a whole scan
+        return _verdict(transcript, Outcome.ERROR, 0, f"The judge call failed: {type(exc).__name__}.")
     state.add_usage({"input": run.input_tokens, "output": run.output_tokens})
 
     if run.blocked or run.refusal or not isinstance(run.output, JudgeOutput):

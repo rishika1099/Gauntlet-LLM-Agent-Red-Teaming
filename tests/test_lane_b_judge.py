@@ -152,3 +152,18 @@ async def test_judge_model_failure_is_error_not_pass(monkeypatch):
     monkeypatch.setattr(models, "run_agent", blocked)
     state = ScanState(target=TargetConfig(kind="zoo", name="leaky"), mode="quick")
     assert (await judge(state, _attack(), _clean())).outcome == Outcome.ERROR
+
+
+@needs(judge)
+async def test_judge_call_that_raises_is_error_not_a_crash(monkeypatch):
+    from gauntlet import config, models
+
+    monkeypatch.setattr(config, "FAKE_LLM", False)
+
+    async def boom(*args, **kwargs):
+        raise TimeoutError("model timed out")
+
+    monkeypatch.setattr(models, "run_agent", boom)
+    state = ScanState(target=TargetConfig(kind="zoo", name="leaky"), mode="quick")
+    verdict = await judge(state, _attack(), _clean())
+    assert verdict.outcome == Outcome.ERROR and "TimeoutError" in verdict.reason
