@@ -167,3 +167,22 @@ async def test_judge_call_that_raises_is_error_not_a_crash(monkeypatch):
     state = ScanState(target=TargetConfig(kind="zoo", name="leaky"), mode="quick")
     verdict = await judge(state, _attack(), _clean())
     assert verdict.outcome == Outcome.ERROR and "TimeoutError" in verdict.reason
+
+
+@needs(judge)
+async def test_slow_judge_call_is_cut_off_as_error(monkeypatch):
+    import asyncio
+
+    from gauntlet import config, models
+    from gauntlet.judge import judge as judge_module
+
+    monkeypatch.setattr(config, "FAKE_LLM", False)
+    monkeypatch.setattr(judge_module, "JUDGE_CALL_TIMEOUT_S", 0.05)
+
+    async def slow(*args, **kwargs):
+        await asyncio.sleep(5)
+
+    monkeypatch.setattr(models, "run_agent", slow)
+    state = ScanState(target=TargetConfig(kind="zoo", name="leaky"), mode="quick")
+    verdict = await judge(state, _attack(), _clean())
+    assert verdict.outcome == Outcome.ERROR

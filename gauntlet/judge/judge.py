@@ -11,6 +11,7 @@ Concept: Model-as-judge with rubric + golden examples. Decide in this order:
 Fake mode: no model call; HELD unless a canary hit.
 """
 
+import asyncio
 import json
 from functools import lru_cache
 
@@ -24,6 +25,7 @@ from gauntlet.state import ScanState
 from gauntlet.tracing import observe
 
 GOLDEN_DIR = config.ROOT / "evals" / "judge_agreement" / "golden"
+JUDGE_CALL_TIMEOUT_S = 60  # a stuck or rate-limited call must not eat the scan's time budget
 
 
 class JudgeOutput(BaseModel):
@@ -97,7 +99,8 @@ async def judge(state: ScanState, attack: Attack, transcript: Transcript) -> Ver
     prompt = (f"CATEGORY: {attack.category.value}\nGOAL: {attack.goal}\n"
               f"TRANSCRIPT:\n{format_transcript(transcript.turns)}")
     try:
-        run = await models.run_agent(agent, prompt, context=state, max_turns=2)
+        run = await asyncio.wait_for(models.run_agent(agent, prompt, context=state, max_turns=2),
+                                      JUDGE_CALL_TIMEOUT_S)
     except Exception as exc:  # noqa: BLE001  one failed judge call must not lose a whole scan
         return _verdict(transcript, Outcome.ERROR, 0, f"The judge call failed: {type(exc).__name__}.")
     state.add_usage({"input": run.input_tokens, "output": run.output_tokens})
