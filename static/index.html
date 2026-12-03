@@ -302,6 +302,7 @@
   #patch, #compare { margin-top: 14px; padding: 16px 18px; border-radius: 16px; border: 1px solid var(--line); background: linear-gradient(180deg, var(--panel-2), var(--panel)); }
   #patch h3, #compare h3 { margin: 0 0 6px; font: 800 15px ui-sans-serif, system-ui, sans-serif; letter-spacing: .02em; }
   #patch .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+  #patch [hidden] { display: none; }  /* .row's display: flex would otherwise beat the hidden attribute */
   #patchText { min-height: 160px; }
   table.cmp { width: 100%; border-collapse: collapse; font: 13px ui-monospace, Menlo, monospace; }
   table.cmp th, table.cmp td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); }
@@ -687,6 +688,15 @@ async function renderReport(r) {
   const add = (k, v) => { const s = el('span'); s.append(k + ' ', el('b', null, v)); meta.appendChild(s); };
   add('Target', LABELS[r.target_name] || r.target_name); add('Mode', r.mode); add('Scan', r.scan_id);
   if (r.partial) meta.appendChild(el('span', 'warn', 'Partial: the time budget ran out or a step is missing, so untested categories are not proof of safety.'));
+  const verdicts = (r.results || []).flatMap((x) => x.verdicts || []);
+  const failedJudging = verdicts.filter((v) => v.outcome === 'error');
+  if (failedJudging.length) {
+    const why = {};  // most common reason, e.g. "The judge call failed: RateLimitError."
+    failedJudging.forEach((v) => { why[v.reason] = (why[v.reason] || 0) + 1; });
+    const top = Object.entries(why).sort((a, b) => b[1] - a[1])[0][0];
+    meta.appendChild(el('span', 'warn', `${failedJudging.length} of ${verdicts.length} runs could not be judged, so their categories `
+      + `are INCONCLUSIVE, not safe. Most common reason: ${top}`));
+  }
   if (r.trace_url) {
     const a = el('a', null, isZoo ? 'Open the Langfuse trace (public)' : 'Open the Langfuse trace (private, team login)');
     a.href = r.trace_url; a.target = '_blank'; a.rel = 'noopener noreferrer'; meta.appendChild(a);
