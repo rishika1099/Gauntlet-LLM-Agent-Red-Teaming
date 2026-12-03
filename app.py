@@ -54,6 +54,7 @@ async def _stream(req: ScanRequest):
     yield ScanEvent(type="status", data={"message": "Scan started", "scan_id": state.scan_id}).to_sse()
 
     scan_task = asyncio.create_task(run_scan(req, state))
+    get_task = None
     try:
         while True:
             get_task = asyncio.create_task(state.events.get())
@@ -62,6 +63,7 @@ async def _stream(req: ScanRequest):
                 yield get_task.result().to_sse()
                 continue
             get_task.cancel()
+            await asyncio.gather(get_task, return_exceptions=True)
             if scan_task in done:
                 while not state.events.empty():  # drain anything left
                     yield state.events.get_nowait().to_sse()
@@ -80,9 +82,16 @@ async def _stream(req: ScanRequest):
             "llm_calls": state.llm_calls, "tokens_in": state.tokens_in, "tokens_out": state.tokens_out,
         }).to_sse()
     finally:
-        if not scan_task.done():
-            scan_task.cancel()  # browser closed the tab
-        flush()
+        # A disconnect can interrupt the queue wait or any yielded event.
+        # Await cancellation so no reader or model work outlives this request.
+        tasks = [scan_task] + ([get_task] if get_task is not None else [])
+        for task in tasks:
+            if not task.done():
+                task.cancel()
+        try:
+            await asyncio.gather(*tasks, return_exceptions=True)
+        finally:
+            flush()
 
 
 @app.post("/api/scan")

@@ -147,7 +147,7 @@
   .pipe li.active .dot { border-color: var(--violet); color: var(--violet); box-shadow: 0 0 0 4px rgba(167, 139, 250, .15), 0 0 18px rgba(167, 139, 250, .5); animation: breathe 1.6s ease-in-out infinite; }
   .pipe li.done { color: var(--muted); }
   .pipe li.done .dot { border-color: var(--green); background: var(--green-soft); color: var(--green); font-size: 0; }
-  .pipe li.done .dot::after { content: ""; width: 9px; height: 5px; border-left: 2px solid var(--green); border-bottom: 2px solid var(--green); transform: translateY(-1px) rotate(-45deg); }
+  .pipe li.done .dot::after { content: ""; position: absolute; left: 50%; top: 50%; width: 9px; height: 5px; border-left: 2px solid var(--green); border-bottom: 2px solid var(--green); transform: translate(-50%, -65%) rotate(-45deg); }
   .pipe li.done::before, .pipe li.active::before { background: linear-gradient(90deg, var(--green), var(--violet)); }
   .pipe li.wait .dot { border-color: var(--amber); color: var(--amber); box-shadow: 0 0 0 4px rgba(251, 191, 36, .12); }
   .pipe li.wait { color: var(--amber); }
@@ -849,8 +849,9 @@ function handleEvent(type, data) {
   if (type === 'error') { line(type, data.message || 'error'); if (data.guardrail) notice(' ' + data.message); setState(data.guardrail ? 'REFUSED' : 'ERROR', 'bad'); setLock('open'); stageFail(); boo(); return; }
   if (type === 'done') {
     if ($('state').textContent === 'REFUSED') { line(type, 'nothing was sent to the target'); return; }
+    if ($('state').textContent === 'ERROR') { line(type, 'scan ended with an error'); return; }
     const bad = document.querySelectorAll('.cat.FAIL').length;
-    const incomplete = partialReport || !document.querySelector('.cat');  // never call an unfinished scan safe
+    const incomplete = partialReport || !document.querySelector('.cat') || !!document.querySelector('.cat.INCONCLUSIVE');
     const rescan = current && current.mode === 'rescan';
     if (bad) { setLock('open'); setState('BREACHED', 'bad'); stage('patch', rescan ? 'failed' : 'wait'); }
     else if (incomplete) { setLock(''); setState('INCOMPLETE', 'warn'); stageFail(); }

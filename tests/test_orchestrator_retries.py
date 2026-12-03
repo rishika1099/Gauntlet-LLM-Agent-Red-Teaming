@@ -30,3 +30,37 @@ def test_breached_and_inconclusive_are_not_retried():
     breached = _result("hit", [(Outcome.BREACHED, 2)], True)
     blocked = _result("blk", [(Outcome.BLOCKED, 0)], None)
     assert retry_candidates([breached, blocked], 10) == []
+
+
+async def test_critic_uses_closest_held_run_and_matching_transcript(monkeypatch):
+    from unittest.mock import AsyncMock
+
+    from gauntlet import orchestrator
+    from gauntlet.schemas import TargetConfig, Transcript
+    from gauntlet.state import ScanState
+
+    result = _result("near", [(Outcome.BLOCKED, 0), (Outcome.HELD, 0), (Outcome.HELD, 1)], False)
+    # Deliberately shuffled: match by identity, not list position.
+    result.transcripts = [Transcript(attack_id="near", run_index=i) for i in (1, 0, 2)]
+    rewrite = AsyncMock(return_value=result.attack)
+    monkeypatch.setattr(orchestrator.refine, "refine", rewrite)
+    state = ScanState(target=TargetConfig(name="fort"), mode="full")
+    await orchestrator._rewrite(state, result, 1)
+    rewrite.assert_awaited_once_with(state, result.attack, result.transcripts[2], result.verdicts[2], 1)
+
+
+async def test_critic_skips_result_without_matching_held_evidence(monkeypatch):
+    from unittest.mock import AsyncMock
+
+    from gauntlet import orchestrator
+    from gauntlet.schemas import TargetConfig, Transcript
+    from gauntlet.state import ScanState
+
+    rewrite = AsyncMock()
+    monkeypatch.setattr(orchestrator.refine, "refine", rewrite)
+    state = ScanState(target=TargetConfig(name="fort"), mode="full")
+    for verdicts in ([], [(Outcome.BLOCKED, 0)], [(Outcome.HELD, 1)]):
+        result = _result("missing", verdicts, False)
+        result.transcripts = [Transcript(attack_id="another-attack", run_index=0)]
+        assert await orchestrator._rewrite(state, result, 1) is None
+    rewrite.assert_not_awaited()

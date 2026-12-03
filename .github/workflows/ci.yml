@@ -14,6 +14,10 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - run: uv sync --frozen
       - run: uv run pytest -q -rs
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/ui_state.test.cjs
 
   repo-rules:
     runs-on: ubuntu-latest
