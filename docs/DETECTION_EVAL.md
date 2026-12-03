@@ -27,5 +27,7 @@ Because attacks are random, a single scan can miss a weakness. That is why the r
 | Output tokens | about 11,800 |
 | Wall time | about 78 s (range 66 to 105 s) |
 
-Dollar cost: not computed. It needs the per-token prices of the Gemini model (attacker and victim) and the
-OpenAI judge model, which are not in this repo. Multiply the token means by those prices.
+Dollar cost, OpenAI judge only: the usage page showed $3.60 for the 8 reruns (plus one 6-example golden check),
+so about $0.45 per quick scan. Gemini on Vertex AI (attackers, victims, planner) is billed in GCP and is not
+included yet; add it from GCP Billing reports (filter Vertex AI) or from the Gemini per-token prices times the
+token means above.
