@@ -516,11 +516,16 @@ if (!reduce) {
      the browser outside the page, so the ghost steps aside and the real cursor shows until the list closes. */
   const ghostEl = $('ghost'), root = document.documentElement;
   root.addEventListener('pointerleave', () => ghostEl.classList.add('away'));
-  addEventListener('pointermove', (e) => { ghostEl.classList.remove('away'); if (!e.target.closest('select')) root.classList.remove('native'); }, { passive: true });
+  addEventListener('pointermove', (e) => {
+    ghostEl.classList.remove('away');
+    if (!e.buttons) ghostEl.classList.remove('down');  /* the pointerup landed in the browser's dropdown list, outside the page */
+    if (!e.target.closest('select')) root.classList.remove('native');
+  }, { passive: true });
   document.querySelectorAll('select').forEach((sel) => {
     sel.addEventListener('pointerdown', () => root.classList.add('native'));
-    sel.addEventListener('change', () => root.classList.remove('native'));
-    sel.addEventListener('blur', () => root.classList.remove('native'));
+    const done = () => { root.classList.remove('native'); ghostEl.classList.remove('down'); };
+    sel.addEventListener('change', done);
+    sel.addEventListener('blur', done);
   });
   if (finePointer) document.documentElement.classList.add('has-ghost');
 
