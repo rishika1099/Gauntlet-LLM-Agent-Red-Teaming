@@ -109,6 +109,20 @@ is on `TARGET_ALLOWLIST` (comma separated https prefixes, matched on host, port 
 The adapter never follows redirects, retries once on network errors, 429 and 5xx, and refuses replies over 1 MB.
 External scans have no canaries, so the judge decides every verdict, and their traces stay private.
 
+## Attack coverage
+
+The built-in library contains 48 behavior tests, eight per category. Live plans reserve one
+slot per requested category for a built-in baseline selected from the scan ID, with the remaining
+slots filled by the model. Duplicate model openings are removed after normalizing case and
+whitespace; library fallbacks avoid openings already selected in that category. Quick scans still
+use 12 attacks, and full scans start with 36, before critic rounds. The rotation samples coverage
+across scans; an individual scan does not run the entire library.
+
+Fake mode keeps a fixed ordering for reproducible CI. Tests exercise all 48 templates against
+all three fake victims, along with planner duplicates, fallback collisions, rotation, and budget
+preservation. These checks validate execution and scoring behavior, not real-model detection
+rates. Measure those separately with repeated live scans and the held-out judge agreement set.
+
 ## How results are scored
 
 Each run of each attack ends with one outcome:
@@ -189,6 +203,7 @@ Every report card links to its Langfuse trace, so you can follow each agent step
 uv sync
 cp .env.example .env     # fake mode by default: no credentials needed
 uv run pytest -rs        # all offline; skipped tests would list any part not built yet
+node --test tests/ui_state.test.cjs  # final UI status regressions
 uv run app.py            # http://localhost:8000
 ```
 

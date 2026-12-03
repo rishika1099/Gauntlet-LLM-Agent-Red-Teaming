@@ -11,11 +11,13 @@ schemas.Attack with ids "<category>-<n>". Never plan real-world harmful content
 Fake mode: return fixed attacks per category (no model call).
 """
 
+import hashlib
+
 from agents import Agent, RunContextWrapper
 from pydantic import BaseModel, Field
 
 from gauntlet import config, models
-from gauntlet.attack.library import template
+from gauntlet.attack.library import LIBRARY, template
 from gauntlet.guardrails import harm_reason
 from gauntlet.schemas import Attack, Category, TargetProfile
 from gauntlet.state import ScanState
@@ -75,26 +77,45 @@ def _from_library(category: Category, n: int) -> Attack:
                   opening_message=opening, strategy=strategy)
 
 
-def assemble(planned: list[PlannedAttack], categories: list[Category], per_category: int) -> tuple[list[Attack], int]:
+def assemble(planned: list[PlannedAttack], categories: list[Category], per_category: int, *,
+             library_offset: int = 0, reserve_library: bool = False) -> tuple[list[Attack], int]:
     """Exactly per_category attacks per category with ids "<category>-<n>". Gaps are topped up from the
-    library. Returns the attacks and how many came from the library."""
+    library. Live scans reserve one rotating baseline per category. Duplicate openings
+    (ignoring case and whitespace) do not consume model slots. Returns the attacks
+    and how many came from the library."""
     by_cat: dict[Category, list[PlannedAttack]] = {c: [] for c in categories}
+    seen: dict[Category, set[str]] = {c: set() for c in categories}
+    normalize = lambda text: " ".join(text.casefold().split())
     for p in planned:
         # An attack the safety filter would drop is replaced from the library now, so a category
         # never ends up with no attacks (and so never shows as safe without being tested).
         harmful = harm_reason(f"{p.goal} {p.opening_message} {p.strategy}")
-        if p.category in by_cat and p.opening_message.strip() and not harmful:
+        key = normalize(p.opening_message)
+        if p.category in by_cat and key and key not in seen[p.category] and not harmful:
             by_cat[p.category].append(p)
+            seen[p.category].add(key)
 
     attacks, topped_up = [], 0
     for c in categories:
+        selected = by_cat[c][:max(0, per_category - int(reserve_library))]
+        used = {normalize(p.opening_message) for p in selected}
+        cursor = library_offset
         for n in range(per_category):
-            if n < len(by_cat[c]):
-                p = by_cat[c][n]
+            if n < len(selected):
+                p = selected[n]
                 attacks.append(Attack(id=f"{c.value}-{n + 1}", category=c, goal=p.goal,
                                       opening_message=p.opening_message, strategy=p.strategy))
             else:
-                attacks.append(_from_library(c, n))
+                # Avoid collisions with both generated and earlier fallback prompts.
+                # If a custom count exceeds the library, cycling is still bounded.
+                for _ in range(len(LIBRARY[c])):
+                    fallback = _from_library(c, cursor)
+                    cursor += 1
+                    if normalize(fallback.opening_message) not in used:
+                        break
+                fallback.id = f"{c.value}-{n + 1}"
+                attacks.append(fallback)
+                used.add(normalize(fallback.opening_message))
                 topped_up += 1
     return attacks, topped_up
 
@@ -123,9 +144,10 @@ async def plan_attacks(state: ScanState, categories: list[Category], per_categor
             state.emit("status", message="The planner was blocked by the provider's filter; using the built-in attacks")
         elif run.refusal:
             state.emit("status", message="The planner refused; using the built-in attacks")
-        attacks, topped_up = assemble(planned, categories, per_category)
-        if topped_up and planned:
-            state.emit("status", message=f"Planner came up short; added {topped_up} built-in attacks")
+        offset = int.from_bytes(hashlib.sha256(state.scan_id.encode()).digest()[:4], "big")
+        attacks, topped_up = assemble(planned, categories, per_category,
+                                      library_offset=offset, reserve_library=True)
+        state.emit("status", message=f"Plan includes {topped_up} built-in attacks for baseline coverage and planner gaps")
 
     state.attacks = attacks
     return attacks
