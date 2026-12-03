@@ -283,48 +283,55 @@
   #ghost.boo .cr, #ghost.boo .ct { stroke: var(--red); }
   #ghost.boo .cd { fill: var(--red); }
 
-  /* intro: analysis, lightning, the gauntlet lock breaking, then the home page */
+  /* Intro: precision scanner, lock breach, then the home page. */
   body.intro-on { overflow: hidden; }
-  #intro { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; overflow: hidden; background: radial-gradient(ellipse at 50% 45%, #15112c 0%, #05040a 72%); transition: opacity .9s ease, transform .9s cubic-bezier(.6, 0, .2, 1), filter .9s; }
-  #intro.leaving { opacity: 0; transform: scale(1.5); filter: blur(10px); pointer-events: none; }
-  #bolt { position: absolute; inset: 0; width: 100%; height: 100%; }
-  #intro .flash { position: absolute; inset: 0; background: #e8f6ff; opacity: 0; pointer-events: none; }
-  #intro .flash.go { animation: flash .5s ease-out; }
-  @keyframes flash { 0% { opacity: var(--fo, .9); } 100% { opacity: 0; } }
-  .stage { position: relative; display: flex; flex-direction: column; align-items: center; gap: 22px; text-align: center; padding: 0 20px; }
-  .stage.shake { animation: quake .55s linear; }
-  @keyframes quake { 0%, 100% { transform: none; } 10% { transform: translate(-9px, 5px); } 30% { transform: translate(8px, -6px); } 50% { transform: translate(-6px, -4px); } 70% { transform: translate(5px, 6px); } 90% { transform: translate(-3px, 2px); } }
-  #biglock { width: min(250px, 50vw); overflow: visible; opacity: 0; transform: scale(.7); filter: drop-shadow(0 0 26px rgba(167, 139, 250, .6)); transition: opacity .6s, transform .6s cubic-bezier(.2, 1.4, .4, 1); }
+  #intro { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; overflow: hidden; background: radial-gradient(ellipse at 50% 42%, #19132d 0%, #090810 48%, #050509 100%); transition: opacity .65s ease, transform .65s ease; }
+  #intro::before { content: ""; position: absolute; inset: 0; background-image: linear-gradient(#a78bfa08 1px, transparent 1px), linear-gradient(90deg, #a78bfa08 1px, transparent 1px); background-size: 48px 48px; mask-image: radial-gradient(ellipse at center, #000, transparent 70%); }
+  #intro.leaving { opacity: 0; transform: scale(1.06); pointer-events: none; }
+  #bolt { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #intro .flash { position: absolute; inset: 0; background: radial-gradient(circle at 50% 42%, #b8a1ff55, transparent 60%); opacity: 0; pointer-events: none; }
+  #intro .flash.go { animation: flash .6s ease-out; }
+  @keyframes flash { 0% { opacity: var(--fo, .5); } 100% { opacity: 0; } }
+  .stage { position: relative; display: flex; flex-direction: column; align-items: center; gap: 22px; text-align: center; padding: 24px 20px; }
+  .intro-eyebrow { color: #8e83a7; font: 500 10px var(--mono); letter-spacing: .26em; }
+  .stage.shake { animation: quake .5s ease-out; }
+  @keyframes quake { 0%, 100% { transform: none; } 20% { transform: translate(-2px, 1px); } 45% { transform: translate(2px, -1px); } 70% { transform: translate(-1px, 0); } }
+  #biglock { width: min(380px, 76vw, 49vh); overflow: visible; opacity: 0; transform: translateY(8px) scale(.96); transition: opacity .7s, transform 1s cubic-bezier(.2, .8, .2, 1); }
   #intro.on #biglock { opacity: 1; transform: none; }
-  #intro.rattle #biglock .lockbody { animation: rattle .1s linear infinite; }
-  #biglock .ring { fill: none; stroke-width: 2; transform-box: fill-box; transform-origin: center; }
-  #biglock .r1 { stroke: var(--violet); stroke-dasharray: 42 14; animation: rot 9s linear infinite; }
-  #biglock .r2 { stroke: var(--cyan); stroke-dasharray: 10 18; animation: rot 7s linear infinite reverse; }
-  #biglock .r3 { stroke: var(--pink); stroke-dasharray: 72 24; animation: rot 12s linear infinite; }
+  .scanner-grid { opacity: .18; stroke-width: .7; }
+  #biglock .ring { fill: none; stroke-width: 1.5; transform-origin: 200px 200px; }
+  #biglock .r1 { stroke: #bda6f6; stroke-dasharray: 100 453; animation: rot 18s linear infinite; }
+  #biglock .r2 { stroke: var(--cyan); stroke-width: 2.5; stroke-dasharray: 1 15.75; opacity: .4; animation: rot 36s linear infinite reverse; }
+  #biglock .r3 { stroke: var(--pink); stroke-dasharray: 52 356.4; opacity: .7; animation: rot 9s linear infinite; }
+  .orbit { transform-origin: 200px 200px; animation: rot 18s linear infinite; filter: drop-shadow(0 0 5px #c4a8ff); }
   @keyframes rot { to { transform: rotate(360deg); } }
-  #biglock .ring.broken { animation: burst .7s ease-out forwards; }
-  @keyframes burst { to { transform: scale(1.9); opacity: 0; } }
-  #biglock .shackle { fill: none; stroke: var(--violet); stroke-width: 9; stroke-linecap: round; transition: transform .45s cubic-bezier(.3, 1.8, .5, 1), stroke .2s; }
-  #biglock .body { fill: var(--violet); transition: fill .2s; }
-  #biglock .hole { fill: #0b0916; }
-  #biglock .engrave { fill: #0b0916; font: 800 9px var(--sans); letter-spacing: .32em; }
-  #biglock .chain { stroke: var(--amber); stroke-width: 4; stroke-dasharray: 10 6; stroke-linecap: round; transition: opacity .2s; }
+  #biglock .ring.broken { animation: burst .8s ease-out forwards; }
+  @keyframes burst { to { transform: scale(1.25); opacity: 0; } }
+  #biglock .shackle { fill: none; stroke: url(#lock-metal); stroke-width: 15; stroke-linecap: round; transition: transform .65s cubic-bezier(.2, .8, .2, 1); }
+  #biglock .body { fill: url(#lock-metal); stroke: url(#lock-edge); stroke-width: 1; }
+  #biglock .hole { fill: #cbb7ff; filter: drop-shadow(0 0 6px #a78bfa); transition: fill .4s; }
+  #biglock .engrave { fill: #c2b0e5; font: 500 8px var(--mono); letter-spacing: .26em; }
+  #biglock .chain { fill: none; stroke: var(--cyan); stroke-width: 1; opacity: .65; transition: opacity .3s; }
   #biglock .chain.snap { opacity: 0; }
-  #biglock .cracks { fill: none; stroke: #fff; stroke-width: 2; stroke-linejoin: round; opacity: 0; filter: drop-shadow(0 0 6px #fff); }
-  #intro.open #biglock .shackle { transform: translateY(-16px) rotate(-30deg); transform-origin: 142px 142px; stroke: var(--red); }
-  #intro.open #biglock .body { fill: var(--red); }
+  #biglock .cracks { fill: none; stroke: #e9caff; stroke-width: 1.5; stroke-linejoin: round; opacity: 0; filter: drop-shadow(0 0 5px #c084fc); transition: opacity .2s; }
+  .lock-scan { animation: lock-scan 2.4s ease-in-out infinite; }
+  @keyframes lock-scan { 0%, 100% { transform: translateY(-35px); opacity: 0; } 20%, 75% { opacity: 1; } 90% { transform: translateY(110px); opacity: 0; } }
+  #intro.rattle #biglock .hole { fill: var(--pink); }
+  #intro.open #biglock .shackle { transform: translateY(-19px) rotate(-24deg); transform-origin: 236px 181px; }
   #intro.open #biglock .cracks { opacity: 1; }
-  .analyze { width: min(430px, 86vw); font: 12px/1.7 var(--mono); text-align: left; transition: opacity .3s; }
-  .analyze .ttl { color: var(--cyan); letter-spacing: .3em; font-weight: 700; text-align: center; margin-bottom: 8px; }
-  .analyze .abar { height: 3px; background: #1a1630; border-radius: 9px; overflow: hidden; margin-bottom: 10px; }
-  .analyze .abar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--cyan), var(--violet)); box-shadow: 0 0 12px var(--violet); transition: width 3s linear; }
-  .analyze .al { color: var(--muted); animation: slide .25s ease both; }
-  .analyze .al b { color: var(--green); font-weight: 700; }
-  #intro.done .analyze { opacity: 0; height: 0; margin: -22px 0 0; overflow: hidden; }
-  .reveal { position: absolute; bottom: -4px; left: 0; right: 0; opacity: 0; transform: scale(.85); transition: opacity .4s, transform .5s cubic-bezier(.2, 1.4, .4, 1); font: 800 clamp(26px, 6vw, 50px)/1 var(--sans); letter-spacing: -.03em; background: linear-gradient(100deg, #fff 20%, var(--violet) 85%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  #intro.open .lock-scan { display: none; }
+  .analyze { width: min(360px, 82vw); font: 11px/1.9 var(--mono); text-align: left; transition: opacity .3s; }
+  .analyze .ttl { color: #ded5f3; font-size: 11px; letter-spacing: .19em; font-weight: 500; text-align: center; margin-bottom: 18px; }
+  .analyze .abar { height: 2px; background: #211c30; border-radius: 9px; overflow: hidden; margin-bottom: 16px; }
+  .analyze .abar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #7551c2, #bca4ff, #8ff4df); box-shadow: 0 0 12px var(--violet); transition: width 3s linear; }
+  #alines { min-height: 84px; }
+  .analyze .al { display: flex; justify-content: space-between; color: #9a8eaf; animation: slide .3s ease both; }
+  .analyze .al b { color: #7acbbb; font-size: 10px; font-weight: 400; }
+  #intro.done .analyze { opacity: 0; pointer-events: none; }
+  .reveal { position: absolute; bottom: 88px; left: 0; right: 0; opacity: 0; transform: translateY(8px); transition: opacity .4s, transform .5s ease; font: 600 clamp(24px, 5vw, 34px)/1.2 var(--sans); letter-spacing: -.04em; color: #e8ddff; }
   #intro.done .reveal { opacity: 1; transform: none; }
-  #skip { position: absolute; right: 18px; bottom: 16px; z-index: 2; background: rgba(15, 13, 26, .7); color: var(--muted); border: 1px solid var(--line-2); border-radius: 99px; padding: 6px 14px; font: 600 11px var(--mono); letter-spacing: .14em; text-transform: uppercase; cursor: pointer; }
-  #skip:hover { color: var(--text); border-color: var(--violet); }
+  #skip { position: absolute; right: 24px; bottom: 22px; z-index: 2; background: #100d1c; color: #b4a8c9; border: 1px solid #342a48; border-radius: 7px; padding: 10px 16px; font: 500 10px var(--mono); letter-spacing: .12em; text-transform: uppercase; cursor: pointer; }
+  #skip:hover, #skip:focus-visible { color: #fff; border-color: var(--violet); }
   body.intro-done main { animation: enter .8s cubic-bezier(.2, .9, .3, 1) both; }
   @keyframes enter { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 
@@ -357,18 +364,43 @@
   <canvas id="bolt" aria-hidden="true"></canvas>
   <div class="flash" id="flash"></div>
   <div class="stage" id="stage">
-    <svg id="biglock" viewBox="0 0 240 340" aria-hidden="true">
-      <circle class="ring r1" cx="120" cy="172" r="100"/>
-      <circle class="ring r2" cx="120" cy="172" r="122"/>
-      <circle class="ring r3" cx="120" cy="172" r="144"/>
+    <div class="intro-eyebrow">GAUNTLET / SECURITY LAB</div>
+    <svg id="biglock" viewBox="0 0 400 400" aria-hidden="true">
+      <defs>
+        <linearGradient id="lock-metal" x1="0" y1="0" x2="1" y2="1">
+          <stop stop-color="#e2d8ff"/><stop offset=".25" stop-color="#a78bfa"/><stop offset=".55" stop-color="#59438f"/><stop offset="1" stop-color="#211b3e"/>
+        </linearGradient>
+        <linearGradient id="lock-face" x1="0" y1="0" x2=".9" y2="1">
+          <stop stop-color="#433563"/><stop offset=".5" stop-color="#241c3e"/><stop offset="1" stop-color="#100e20"/>
+        </linearGradient>
+        <linearGradient id="lock-edge"><stop stop-color="#cbb7ff"/><stop offset=".45" stop-color="#7862b8"/><stop offset="1" stop-color="#5eead4"/></linearGradient>
+        <radialGradient id="lock-aura"><stop stop-color="#8b5cf6" stop-opacity=".22"/><stop offset="1" stop-color="#8b5cf6" stop-opacity="0"/></radialGradient>
+        <linearGradient id="scan-beam" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#5eead4" stop-opacity="0"/><stop offset="1" stop-color="#5eead4" stop-opacity=".2"/></linearGradient>
+        <clipPath id="lock-clip"><rect x="141" y="178" width="118" height="111" rx="19"/></clipPath>
+      </defs>
+      <circle cx="200" cy="200" r="196" fill="url(#lock-aura)"/>
+      <g class="scanner-grid" fill="none" stroke="#a78bfa">
+        <circle cx="200" cy="200" r="176"/><circle cx="200" cy="200" r="151"/><circle cx="200" cy="200" r="112"/>
+        <path d="M200 16v26m0 316v26M16 200h26m316 0h26M70 70l18 18m224 224 18 18M70 330l18-18M312 88l18-18"/>
+      </g>
+      <circle class="ring r1" cx="200" cy="200" r="176"/>
+      <circle class="ring r2" cx="200" cy="200" r="160"/>
+      <circle class="ring r3" cx="200" cy="200" r="130"/>
+      <g class="orbit"><circle cx="200" cy="24" r="3" fill="#d9c9ff"/><circle cx="200" cy="376" r="2" fill="#5eead4"/></g>
       <g class="lockbody">
-        <path class="shackle" d="M98 142V112a22 22 0 0 1 44 0V142"/>
-        <rect class="body" x="78" y="138" width="84" height="84" rx="12"/>
-        <circle class="hole" cx="120" cy="170" r="8"/><rect class="hole" x="117" y="174" width="6" height="18" rx="3"/>
-        <text class="engrave" x="120" y="212" text-anchor="middle">GAUNTLET</text>
-        <line class="chain" id="chain1" x1="56" y1="120" x2="184" y2="242"/>
-        <line class="chain" id="chain2" x1="184" y1="120" x2="56" y2="242"/>
-        <polyline class="cracks" points="120,138 111,158 127,176 113,198 122,222"/>
+        <path class="shackle" d="M164 181v-42a36 36 0 0 1 72 0v42"/>
+        <rect x="140" y="181" width="124" height="116" rx="21" fill="#0b0916"/>
+        <rect class="body" x="138" y="175" width="124" height="116" rx="21"/>
+        <rect x="144" y="181" width="112" height="104" rx="16" fill="url(#lock-face)" stroke="#bca5f9" stroke-opacity=".25"/>
+        <path d="M155 183h86" stroke="#e8ddff" stroke-opacity=".5" stroke-linecap="round"/>
+        <g clip-path="url(#lock-clip)"><g class="lock-scan"><rect x="140" y="175" width="120" height="34" fill="url(#scan-beam)"/><path d="M140 209h120" stroke="#86ffeb" stroke-opacity=".8"/></g></g>
+        <circle cx="200" cy="225" r="21" fill="#0c0a17" stroke="#9c83d3" stroke-opacity=".5"/>
+        <path class="hole" d="M194 226a9 9 0 1 1 12 0l2 13h-16z"/>
+        <text class="engrave" x="200" y="268" text-anchor="middle">GAUNTLET</text>
+        <circle cx="151" cy="278" r="2" fill="#8f7bb1"/><circle cx="249" cy="278" r="2" fill="#8f7bb1"/>
+        <path class="chain" id="chain1" d="M106 180v-24h24M270 156h24v24"/>
+        <path class="chain" id="chain2" d="M106 256v24h24M270 280h24v-24"/>
+        <polyline class="cracks" points="203,176 190,203 208,224 193,253 201,289"/>
       </g>
     </svg>
     <div class="analyze" id="analyze">
@@ -966,7 +998,7 @@ $('victim').addEventListener('change', showHint);
 
   const cv = $('bolt'), c = cv.getContext('2d'), timers = [];
   let bolts = [], shards = [], raf = 0, over = false;
-  const size = () => { cv.width = innerWidth; cv.height = innerHeight; };
+  const size = () => { const dpr = Math.min(devicePixelRatio || 1, 2); cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; c.setTransform(dpr, 0, 0, dpr, 0, 0); };
   addEventListener('resize', size); size();
 
   function jag(x0, y0, x1, y1, spread) {  // midpoint displacement gives the zig-zag of a bolt
@@ -981,24 +1013,24 @@ $('victim').addEventListener('change', showHint);
     }
     return pts;
   }
-  function lockCenter() { const r = $('biglock').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * .52]; }
+  function lockCenter() { const r = $('biglock').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * .56]; }
   function strike(big) {
     const [lx, ly] = lockCenter();
     const tx = big ? lx : Math.random() * innerWidth, ty = big ? ly : innerHeight * (.25 + Math.random() * .4);
     const x0 = tx + (Math.random() - .5) * 260, main = jag(x0, -10, tx, ty, big ? 170 : 130);
-    bolts.push({ pts: main, life: 1, w: big ? 4.5 : 2.2 });
+    bolts.push({ pts: main, life: 1, w: big ? 1.8 : .8 });
     for (let b = 0; b < (big ? 4 : 2); b++) {  // forks
       const p = main[(main.length * (.25 + Math.random() * .5)) | 0];
-      bolts.push({ pts: jag(p[0], p[1], p[0] + (Math.random() - .5) * 360, p[1] + 140 + Math.random() * 160, 70), life: .9, w: big ? 2 : 1.2 });
+      bolts.push({ pts: jag(p[0], p[1], p[0] + (Math.random() - .5) * 360, p[1] + 140 + Math.random() * 160, 70), life: .9, w: big ? .8 : .5 });
     }
-    const f = $('flash'); f.style.setProperty('--fo', big ? .85 : .3); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
+    const f = $('flash'); f.style.setProperty('--fo', big ? .5 : .15); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
     if (big) { const s = $('stage'); s.classList.add('shake'); }
   }
   function shatter() {
     const [x, y] = lockCenter();
-    for (let i = 0; i < 70; i++) {
+    for (let i = 0; i < 38; i++) {
       const a = Math.random() * 6.283, s = 2 + Math.random() * 9;
-      shards.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 3, r: Math.random() * 6.283, vr: (Math.random() - .5) * .5, z: 3 + Math.random() * 7, life: 1, c: ['167,139,250', '255,77,109', '94,234,212', '244,114,182'][(Math.random() * 4) | 0] });
+      shards.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 3, r: Math.random() * 6.283, vr: (Math.random() - .5) * .5, z: 1 + Math.random() * 3, life: 1, c: ['167,139,250', '255,77,109', '94,234,212', '244,114,182'][(Math.random() * 4) | 0] });
     }
   }
   function draw() {
@@ -1035,12 +1067,12 @@ $('victim').addEventListener('change', showHint);
 
   T(60, () => { el.classList.add('on'); $('abar').style.width = '100%'; });
   for (const [ms, text] of lines) T(ms, () => {
-    const d = document.createElement('div'); d.className = 'al'; d.innerHTML = '> ' + text + ' ... <b>ok</b>'; $('alines').appendChild(d);
+    const d = document.createElement('div'); d.className = 'al'; d.innerHTML = '<span>' + text + '</span><b>READY</b>'; $('alines').appendChild(d);
   });
-  T(800, () => strike(false));
-  T(1500, () => { document.querySelector('#biglock .r1').classList.add('broken'); strike(false); });
-  T(2100, () => { el.classList.add('rattle'); strike(false); });
-  T(2500, () => { document.querySelector('#biglock .r2').classList.add('broken'); strike(false); });
+
+  T(1500, () => { document.querySelector('#biglock .r1').classList.add('broken'); });
+  T(2100, () => { el.classList.add('rattle'); });
+  T(2500, () => { document.querySelector('#biglock .r2').classList.add('broken'); });
   T(3000, () => {  // the big strike: the lock gives way
     strike(true); el.classList.remove('rattle'); el.classList.add('open'); $('chain1').classList.add('snap'); $('chain2').classList.add('snap');
     document.querySelector('#biglock .r3').classList.add('broken'); shatter();
