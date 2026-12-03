@@ -193,6 +193,8 @@
 
   /* custom ghost cursor (fine pointers only) */
   .has-ghost, .has-ghost * { cursor: none !important; }
+  .has-ghost.native, .has-ghost.native * { cursor: auto !important; }  /* while a dropdown list is open, show the real cursor */
+  .native #ghost, #ghost.away { opacity: 0; }
   #ghost { position: fixed; left: 0; top: 0; width: 30px; z-index: 300; pointer-events: none; transform: translate(-100px, -100px); transition: opacity .2s; }
   #ghost svg { width: 100%; display: block; fill: #efeaff; filter: drop-shadow(0 0 8px var(--violet)); transform-origin: 50% 80%; transition: transform .18s cubic-bezier(.3, 1.6, .5, 1), filter .2s; }
   #ghost .e { fill: #0b0a14; }
@@ -510,8 +512,16 @@ if (!reduce) {
   addEventListener('pointerdown', (e) => { $('ghost').classList.add('down'); spawn(e.clientX, e.clientY, 14, 4.5, 38); smokeBurst(e.clientX, e.clientY, 9); });
   addEventListener('pointerup', () => $('ghost').classList.remove('down'));
   document.addEventListener('pointerover', (e) => $('ghost').classList.toggle('hot', !!e.target.closest('button, select, summary, a')));
-  document.documentElement.addEventListener('pointerleave', () => $('ghost').style.opacity = 0);
-  document.documentElement.addEventListener('pointerenter', () => $('ghost').style.opacity = 1);
+  /* The ghost hides when the pointer leaves the page and comes back with the next move. A dropdown list is drawn by
+     the browser outside the page, so the ghost steps aside and the real cursor shows until the list closes. */
+  const ghostEl = $('ghost'), root = document.documentElement;
+  root.addEventListener('pointerleave', () => ghostEl.classList.add('away'));
+  addEventListener('pointermove', (e) => { ghostEl.classList.remove('away'); if (!e.target.closest('select')) root.classList.remove('native'); }, { passive: true });
+  document.querySelectorAll('select').forEach((sel) => {
+    sel.addEventListener('pointerdown', () => root.classList.add('native'));
+    sel.addEventListener('change', () => root.classList.remove('native'));
+    sel.addEventListener('blur', () => root.classList.remove('native'));
+  });
   if (finePointer) document.documentElement.classList.add('has-ghost');
 
   const pl = $('pl'), pr = $('pr'), mascot = $('mascot');
