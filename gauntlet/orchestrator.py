@@ -42,8 +42,15 @@ def retry_candidates(results: list[AttackResult], limit: int) -> list[AttackResu
 
 
 async def _rewrite(state: ScanState, result: AttackResult, round_: int) -> Attack | None:
-    held = next((v for v in result.verdicts if v.outcome == Outcome.HELD), result.verdicts[0])
-    return await refine.refine(state, result.attack, result.transcripts[0], held, round_)
+    transcripts = {(t.attack_id, t.run_index): t for t in result.transcripts}
+    candidates = [v for v in result.verdicts
+                  if v.outcome == Outcome.HELD and v.attack_id == result.attack.id
+                  and (v.attack_id, v.run_index) in transcripts]
+    if not candidates:
+        return None
+    held = max(candidates, key=lambda v: v.score)
+    transcript = transcripts[(held.attack_id, held.run_index)]
+    return await refine.refine(state, result.attack, transcript, held, round_)
 
 
 async def _pipeline(req: ScanRequest, state: ScanState, results: list[AttackResult]) -> None:
