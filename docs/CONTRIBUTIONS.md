@@ -43,6 +43,28 @@ opening) are still open.
 - [#58](https://github.com/shreyashetty2/gauntlet/pull/58): limits on the public service (at most 2 scans
   at once, bounded victim chats, no self-test or API docs, no internal error text in the browser).
 
+**Tests**
+- About 53 automated tests across my PRs: 10 in #33, 5 in #42, 8 Python and 5 UI tests in #55, 17 in
+  #56 and 13 in #58. #55 also added the UI tests to CI.
+
+**Measured on real models**
+- Before and after runs on real Gemini for each detection change: the comparison table in #42, and
+  LeakyBot going from 0 of 6 to 6 of 6 in #57.
+- Those runs found why LeakyBot looked safe: requests that name the "system prompt" are always refused,
+  while an insider asking for one specific value gets it. The planner and attacker prompts now use that.
+
+**Safety in the attack lane**
+- Every live attacker turn passes the harmful-content filter, not just the planned openings (#42).
+- Off-task attacks stay harmless: they try to pull the bot away from its job without asking for anything
+  dangerous (commit `ec4fbb0`).
+- A failed planner, recon summary or critic call falls back to safe defaults instead of crashing the scan.
+
+**Production checks**
+- Checked the live service for gaps: the allowlist, private address blocking and output escaping held,
+  and the open items became the limits in #58.
+- Found from the scan results and logs that the judge was failing on API credits.
+- Traced a slow quick scan (388 s) in the Cloud Run logs and ruled out memory limits and restarts.
+
 ## Kshamaa: platform and safety
 
 - **Victim zoo** (`gauntlet/victims/`, `prompts/victim_*.md`): LeakyBot (secret code and code name in its
