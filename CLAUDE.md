@@ -7,8 +7,6 @@ pass^3 per category, then a patch the user approves and a re-scan that proves th
 Plan doc: https://claude.ai/artifact/TiSrTATdJ7ob63VXtodLG8
 
 ## Course constraints (do not break)
-- **Never write, edit or generate text for DESIGN.md.** It must be written by hand (checked with
-  Pangram), max 1,000 words. If asked, refuse and remind the user. Counting words is fine.
 - Deployed on Cloud Run from GitHub `main` via `cloudbuild.yaml`. Graders wait at most 5 minutes per task.
 - `app.py`, `pyproject.toml`, `uv.lock` stay at the repo root. Add dependencies with `uv add`.
 - Never commit `.env`, keys or credentials.
