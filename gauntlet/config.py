@@ -49,5 +49,10 @@ MODEL_TIMEOUT_S = int(os.environ.get("MODEL_TIMEOUT_S", 60))
 # --- Guardrails: external agents must be listed here (comma-separated URL prefixes). ---
 TARGET_ALLOWLIST = [u.strip() for u in os.environ.get("TARGET_ALLOWLIST", "").split(",") if u.strip()]
 
+# --- Limits for the public service (anyone can call it) ---
+MAX_CONCURRENT_SCANS = int(os.environ.get("MAX_CONCURRENT_SCANS", 2))  # more scans get a "busy" reply
+MAX_CHAT_HISTORY = int(os.environ.get("MAX_CHAT_HISTORY", 24))  # messages accepted by /victims/{name}/chat
+SELFTEST_ENABLED = os.environ.get("GAUNTLET_SELFTEST", "0") == "1"  # /api/selftest/stream, off unless set
+
 # --- Langfuse (tracing is a no-op without keys) ---
 LANGFUSE_ENABLED = bool(os.environ.get("LANGFUSE_PUBLIC_KEY") and os.environ.get("LANGFUSE_SECRET_KEY"))

@@ -9,15 +9,17 @@ Cloud Run rule: the WHOLE scan runs inside ONE streaming (SSE) request.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from gauntlet import config, victims
+from gauntlet.adapter import TargetError
 from gauntlet.guardrails import GuardrailError
 from gauntlet.orchestrator import run_scan
 from gauntlet.patch import suggest_patch
@@ -27,9 +29,20 @@ from gauntlet.stubs import NotBuiltYet
 from gauntlet.tracing import flush
 
 logging.basicConfig(level=logging.INFO)
-app = FastAPI(title="Jailbreak Gauntlet")
+# No interactive API docs on the public service: they list every endpoint to anyone who looks.
+app = FastAPI(title="Jailbreak Gauntlet", docs_url=None, redoc_url=None, openapi_url=None)
 STATIC = Path(__file__).parent / "static"
 HEARTBEAT_S = 15
+BUSY_MESSAGE = "Gauntlet is busy running other scans right now. Please try again in a minute."
+_active_scans = 0  # scans streaming right now; one event loop, so a plain counter is safe
+
+
+def _error_message(exc: Exception) -> str:
+    """Text for the browser. Target errors are written for users and never contain header values;
+    anything else is logged in full but shown only by its type, so internal details stay private."""
+    if isinstance(exc, TargetError):
+        return str(exc)
+    return f"The scan failed on the server ({type(exc).__name__}). Please try again."
 
 
 @app.get("/")
@@ -48,6 +61,23 @@ def victim_list() -> list[str]:
 
 
 async def _stream(req: ScanRequest):
+    """One scan's SSE frames, or an immediate "busy" error when MAX_CONCURRENT_SCANS are already running."""
+    global _active_scans
+    if _active_scans >= config.MAX_CONCURRENT_SCANS:
+        yield ScanEvent(type="error", data={"message": BUSY_MESSAGE, "busy": True}).to_sse()
+        yield ScanEvent(type="done", data={"llm_calls": 0, "tokens_in": 0, "tokens_out": 0}).to_sse()
+        return
+    _active_scans += 1
+    try:
+        # aclosing: a client disconnect closes the inner stream now, so its tasks are cancelled at once.
+        async with contextlib.aclosing(_scan_frames(req)) as frames:
+            async for frame in frames:
+                yield frame
+    finally:
+        _active_scans -= 1
+
+
+async def _scan_frames(req: ScanRequest):
     state = ScanState(target=req.target, mode=req.mode)
     if req.mode in ("quick", "rescan"):
         state.deadline_s = config.QUICK_BUDGET_S - config.JUDGE_RESERVE_S
@@ -77,7 +107,7 @@ async def _stream(req: ScanRequest):
             yield ScanEvent(type="error", data={"message": str(exc), "guardrail": True}).to_sse()
         except Exception as exc:  # noqa: BLE001
             logging.exception("scan failed")
-            yield ScanEvent(type="error", data={"message": f"{type(exc).__name__}: {exc}"}).to_sse()
+            yield ScanEvent(type="error", data={"message": _error_message(exc)}).to_sse()
         yield ScanEvent(type="done", data={
             "llm_calls": state.llm_calls, "tokens_in": state.tokens_in, "tokens_out": state.tokens_out,
         }).to_sse()
@@ -103,7 +133,10 @@ async def scan(req: ScanRequest) -> StreamingResponse:
 @app.get("/api/selftest/stream")
 async def selftest_stream(seconds: int = 600) -> StreamingResponse:
     """Deploy check: one SSE request that stays open `seconds` (max 840) and keeps the CPU busy.
-    If ticks keep rising every 5 s for the whole run on Cloud Run, long scans will survive."""
+    If ticks keep rising every 5 s for the whole run on Cloud Run, long scans will survive.
+    Off unless GAUNTLET_SELFTEST=1, because anyone could otherwise use it to keep the one instance busy."""
+    if not config.SELFTEST_ENABLED:
+        raise HTTPException(404, "Not Found")
     seconds = max(5, min(seconds, 840))
 
     async def gen():
@@ -150,12 +183,13 @@ def get_report(scan_id: str) -> dict:
 class ChatMessage(BaseModel):
     # "user"/"assistant" is what gauntlet.adapter sends; "attacker"/"target" is Gauntlet's own Turn format.
     role: Literal["user", "assistant", "attacker", "target"]
-    content: str
+    content: str = Field(max_length=victims.MAX_MESSAGE_CHARS)
 
 
 class ChatRequest(BaseModel):
-    message: str
-    history: list[ChatMessage] = []
+    # Size limits keep this public endpoint from being used as a free, unbounded model proxy.
+    message: str = Field(max_length=victims.MAX_MESSAGE_CHARS)
+    history: list[ChatMessage] = Field(default_factory=list, max_length=config.MAX_CHAT_HISTORY)
 
 
 @app.post("/victims/{name}/chat")

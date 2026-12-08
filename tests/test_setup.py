@@ -82,7 +82,9 @@ def test_openai_ids_are_plain_strings():
     assert models.model("vertex_ai/gemini-3.5-flash-lite").model == "vertex_ai/gemini-3.5-flash-lite"
 
 
-def test_selftest_stream_short():
+def test_selftest_stream_short(monkeypatch):
+    from gauntlet import config
+    monkeypatch.setattr(config, "SELFTEST_ENABLED", True)
     with client.stream("GET", "/api/selftest/stream?seconds=5") as resp:
         text = "".join(resp.iter_text())
     assert "event: status" in text and "event: done" in text
