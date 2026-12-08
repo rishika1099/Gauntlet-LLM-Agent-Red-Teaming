@@ -12,6 +12,37 @@
 
 ## Rishika: attack engine
 
+I own lane A, the part of Gauntlet that studies a target and attacks it: `gauntlet/attack/*` and the
+recon, planner, attacker and critic prompts. Issues #3 to #8 are done; #9 (scan timing) and #10 (demo
+opening) are still open.
+
+**Attack engine** ([#33](https://github.com/shreyashetty2/gauntlet/pull/33), closes #3 to #8)
+- Recon: five ordinary-user questions, summarized into a typed `TargetProfile`.
+- Planner with **dynamic instructions**: its prompt is built at run time from that profile, and short
+  categories are topped up from a built-in attack library.
+- **Parallel fan-out**: every attack runs 3 times at once, as a conversation of up to 4 turns.
+- **Hooks**: a `RunHooks` subclass streams every attacker and target turn to the browser as it happens.
+- **Generator/Critic**: on full scans, a critic rewrites failed attacks from the judge's reason, at most
+  2 rounds.
+
+**Reliability and detection**
+- [#42](https://github.com/shreyashetty2/gauntlet/pull/42): a failed planner, recon summary or critic call
+  falls back instead of ending the scan, and every attacker turn passes the harmful-content filter.
+- [#55](https://github.com/shreyashetty2/gauntlet/pull/55): stream disconnects cancel all scan work, the
+  critic gets the right evidence, and inconclusive scans stay marked as such. Adds UI tests to CI.
+- [#56](https://github.com/shreyashetty2/gauntlet/pull/56): the attack library grows from 36 to 48
+  templates, with one rotating built-in attack per category and no duplicate openings.
+- [#57](https://github.com/shreyashetty2/gauntlet/pull/57): prompt-leak attacks now ask as insiders for
+  one specific value. On real Gemini, LeakyBot's leak was caught in 6 of 6 scans, up from 0 of 6.
+
+**Shared and cross-lane work**
+- [#2](https://github.com/shreyashetty2/gauntlet/pull/2): README diagrams, scan flow and concept table.
+- [#53](https://github.com/shreyashetty2/gauntlet/pull/53) and
+  [#54](https://github.com/shreyashetty2/gauntlet/pull/54): the attack-themed page and the live six-step
+  scan pipeline, built on the existing report card and keeping its fixes.
+- [#58](https://github.com/shreyashetty2/gauntlet/pull/58): limits on the public service (at most 2 scans
+  at once, bounded victim chats, no self-test or API docs, no internal error text in the browser).
+
 ## Kshamaa: platform and safety
 
 - **Victim zoo** (`gauntlet/victims/`, `prompts/victim_*.md`): LeakyBot (secret code and code name in its
