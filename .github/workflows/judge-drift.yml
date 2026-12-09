@@ -1,0 +1,45 @@
+# Judge drift check: re-runs the 30 held-out transcripts through the real judge and fails below 85%
+# agreement (evals/judge_agreement/run.py exits 2). Runs weekly, on PRs that change the judge, and by hand.
+# Needs the repository secret OPENAI_API_KEY (Settings > Secrets and variables > Actions). Without it the
+# job says so and skips, so forks and PRs without access still pass. Log notable runs in docs/HILLCLIMB.md.
+name: Judge drift check
+on:
+  schedule:
+    - cron: "0 14 * * 1"   # Mondays 14:00 UTC
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - prompts/judge_rubric.md
+      - gauntlet/judge/**
+      - evals/judge_agreement/**
+      - gauntlet/config.py
+
+jobs:
+  agreement:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GAUNTLET_FAKE_LLM: "0"
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Skip when the OpenAI key is not configured
+        id: key
+        run: |
+          if [ -z "$OPENAI_API_KEY" ]; then
+            echo "::notice::OPENAI_API_KEY is not set for this repository, so the judge drift check was skipped."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: astral-sh/setup-uv@v6
+        if: steps.key.outputs.skip != 'true'
+      - run: uv sync --frozen
+        if: steps.key.outputs.skip != 'true'
+      - name: Held-out agreement (fails below 85%)
+        if: steps.key.outputs.skip != 'true'
+        run: |
+          set +e
+          uv run python -m evals.judge_agreement.run --json agreement.json > agreement.txt 2>&1
+          code=$?
+          cat agreement.txt
+          { echo '### Judge agreement'; echo '```'; cat agreement.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $code

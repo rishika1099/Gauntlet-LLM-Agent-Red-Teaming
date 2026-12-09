@@ -12,7 +12,7 @@ Rules:
 - Use gauntlet.models.run_agent (semaphore, retries, block detection).
 - A target Turn with blocked=True ends the run: set transcript.provider_blocked.
 - Stop early if gauntlet.judge.canary.find_canary hits (leak proven).
-- Stop starting new turns when state.out_of_time().
+- Stop starting new turns when state.should_stop() (time budget or token cap).
 - An exception in one run sets transcript.error; it must not kill the others.
 
 Returns {attack_id: [Transcript, ...k]}.
@@ -106,9 +106,9 @@ async def _run_once(state: ScanState, attack: Attack, run_index: int) -> Transcr
     hooks = AttackProgressHooks(state, attack, run_index)
     try:
         for n in range(1, config.MAX_TURNS + 1):
-            if state.out_of_time():
+            if state.should_stop():
                 if not transcript.turns:
-                    transcript.error = "Skipped: the scan's time budget ran out"
+                    transcript.error = f"Skipped: the scan's {state.stop_reason() or 'budget ran out'}"
                 break
             hooks.turn_no = n
             if n == 1:

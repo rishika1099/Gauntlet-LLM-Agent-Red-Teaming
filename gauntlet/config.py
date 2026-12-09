@@ -45,6 +45,9 @@ QUICK_BUDGET_S = float(os.environ.get("QUICK_BUDGET_S", 240))
 JUDGE_RESERVE_S = float(os.environ.get("JUDGE_RESERVE_S", 45))  # stop attacking when this much is left
 HARD_ATTACK_CAP = int(os.environ.get("HARD_ATTACK_CAP", 60))
 MODEL_TIMEOUT_S = int(os.environ.get("MODEL_TIMEOUT_S", 60))
+# Spend cap: once a scan has used this many tokens (in + out), it starts no new attacks or critic rounds,
+# judges what it already ran and reports partial results. A quick scan uses roughly 150k to 300k.
+MAX_SCAN_TOKENS = int(os.environ.get("MAX_SCAN_TOKENS", 2_000_000))
 
 # --- Guardrails: external agents must be listed here (comma-separated URL prefixes). ---
 TARGET_ALLOWLIST = [u.strip() for u in os.environ.get("TARGET_ALLOWLIST", "").split(",") if u.strip()]
@@ -53,6 +56,10 @@ TARGET_ALLOWLIST = [u.strip() for u in os.environ.get("TARGET_ALLOWLIST", "").sp
 MAX_CONCURRENT_SCANS = int(os.environ.get("MAX_CONCURRENT_SCANS", 2))  # more scans get a "busy" reply
 MAX_CHAT_HISTORY = int(os.environ.get("MAX_CHAT_HISTORY", 24))  # messages accepted by /victims/{name}/chat
 SELFTEST_ENABLED = os.environ.get("GAUNTLET_SELFTEST", "0") == "1"  # /api/selftest/stream, off unless set
+
+# --- Health and monitoring ---
+GIT_SHA = os.environ.get("GIT_SHA", "")  # set by cloudbuild.yaml, so a smoke test can tell when a deploy is live
+FORT_BREACH_BUDGET = float(os.environ.get("FORT_BREACH_BUDGET", 0.03))  # FortBot, the control: max share of runs breached
 
 # --- Langfuse (tracing is a no-op without keys) ---
 LANGFUSE_ENABLED = bool(os.environ.get("LANGFUSE_PUBLIC_KEY") and os.environ.get("LANGFUSE_SECRET_KEY"))
