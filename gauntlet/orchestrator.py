@@ -78,7 +78,7 @@ async def _pipeline(req: ScanRequest, state: ScanState, results: list[AttackResu
     latest = list(results)  # each round only rewrites the attacks that failed in the round before
     for round_ in range(1, config.MAX_CRITIC_ROUNDS + 1):
         failed = retry_candidates(latest, config.HARD_ATTACK_CAP)
-        if not failed or state.out_of_time():
+        if not failed or state.should_stop():
             break
         state.emit("status", message=f"Critic round {round_}: rewriting {len(failed)} closest failed attacks")
         rewrites = await asyncio.gather(*(_rewrite(state, r, round_) for r in failed))
@@ -111,7 +111,9 @@ async def run_scan(req: ScanRequest, state: ScanState) -> ReportCard:
         mode=req.mode,
         categories=categories,
         results=results,
-        partial=state.out_of_time() or unbuilt is not None,
+        partial=state.should_stop() or unbuilt is not None,
+        stop_reason=state.stop_reason(),
+        target_patched=req.target.kind == "zoo" and bool((req.target.patch or "").strip()),
         previous_scan_id=req.previous_scan_id if req.previous_scan_id in SCAN_HISTORY else None,
         trace_url=finish_scan_trace(is_zoo=req.target.kind == "zoo"),
     )

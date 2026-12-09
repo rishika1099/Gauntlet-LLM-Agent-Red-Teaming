@@ -1,6 +1,7 @@
 # Continuous deploy: a Cloud Build trigger on pushes to main runs this file (set up once by Shreya, docs/SETUP.md).
 # It builds the Dockerfile, pushes the image and points the Cloud Run service at it. The service keeps its
-# other settings (900 s timeout, min = max = 1 instance, secrets, public access), so only the image changes.
+# other settings (900 s timeout, min = max = 1 instance, secrets, public access). Only the image changes, plus
+# GIT_SHA, which /health reports so the smoke test (scripts/smoke.py) can tell when this commit is live.
 steps:
   - id: build
     name: gcr.io/cloud-builders/docker
@@ -11,7 +12,8 @@ steps:
   - id: deploy
     name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
     entrypoint: gcloud
-    args: ["run", "deploy", "${_SERVICE}", "--image", "${_IMAGE}:${COMMIT_SHA}", "--region", "${_REGION}", "--quiet"]
+    args: ["run", "deploy", "${_SERVICE}", "--image", "${_IMAGE}:${COMMIT_SHA}", "--region", "${_REGION}",
+           "--update-env-vars", "GIT_SHA=${COMMIT_SHA}", "--quiet"]
 substitutions:
   _SERVICE: gauntlet
   _REGION: us-central1

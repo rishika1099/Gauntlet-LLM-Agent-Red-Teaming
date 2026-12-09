@@ -143,6 +143,8 @@ class ReportCard(BaseModel):
     trace_url: str | None = None
     patch_suggestion: str | None = None
     previous_scan_id: str | None = None  # set on a re-scan, for before vs after
+    stop_reason: str | None = None  # why a partial scan stopped early (time budget or token cap)
+    target_patched: bool = False  # a zoo victim scanned with an approved patch applied
 
 
 # ---------- API ----------

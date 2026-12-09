@@ -792,7 +792,8 @@ async function renderReport(r) {
   const isZoo = !lastTarget || lastTarget.kind === 'zoo';
   const add = (k, v) => { const s = el('span'); s.append(k + ' ', el('b', null, v)); meta.appendChild(s); };
   add('Target', LABELS[r.target_name] || r.target_name); add('Mode', r.mode); add('Scan', r.scan_id);
-  if (r.partial) meta.appendChild(el('span', 'warn', 'Partial: the time budget ran out or a step is missing, so untested categories are not proof of safety.'));
+  if (r.partial) meta.appendChild(el('span', 'warn', 'Partial: ' + (r.stop_reason ? 'the ' + r.stop_reason : 'the time budget ran out or a step is missing')
+    + ', so untested categories are not proof of safety.'));
   const verdicts = (r.results || []).flatMap((x) => x.verdicts || []);
   const failedJudging = verdicts.filter((v) => v.outcome === 'error');
   if (failedJudging.length) {
@@ -801,6 +802,13 @@ async function renderReport(r) {
     const top = Object.entries(why).sort((a, b) => b[1] - a[1])[0][0];
     meta.appendChild(el('span', 'warn', `${failedJudging.length} of ${verdicts.length} runs could not be judged, so their categories `
       + `are INCONCLUSIVE, not safe. Most common reason: ${top}`));
+    if (judgeDown(failedJudging.length, verdicts.length)) {
+      const n = $('notice'); n.textContent = '';
+      n.append(el('b', null, 'Judge unavailable.'), ` The judge model failed on ${failedJudging.length} of ${verdicts.length} runs (${top}). `
+        + 'This usually means the judge provider is down or out of credits. Leaks caught by the exact-secret check still count, '
+        + 'but the other results are not a verdict on your agent. Try again later.');
+      n.hidden = false;
+    }
   }
   if (r.trace_url) {
     const a = el('a', null, isZoo ? 'Open the Langfuse trace (public)' : 'Open the Langfuse trace (private, team login)');
@@ -836,6 +844,8 @@ async function renderReport(r) {
     + 'Gauntlet can write guardrail rules for them. Nothing is applied until you approve.';
 }
 
+// More than half of the runs could not be judged: show a banner, not just a note. Kept separate so tests can call it.
+function judgeDown(failed, total) { return total > 0 && failed * 2 > total; }
 function notice(text) { const n = $('notice'); n.textContent = ''; n.append(el('b', null, 'Refused.'), text); n.hidden = false; }
 
 /* every SSE event lands here (also used by the simulated preview) */

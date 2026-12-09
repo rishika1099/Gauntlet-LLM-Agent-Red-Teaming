@@ -24,7 +24,7 @@ from gauntlet.guardrails import GuardrailError
 from gauntlet.orchestrator import run_scan
 from gauntlet.patch import suggest_patch
 from gauntlet.schemas import Category, ScanEvent, ScanRequest, Turn
-from gauntlet.state import SCAN_HISTORY, ScanState
+from gauntlet.state import FORT_RUNS, LAST_JUDGE, SCAN_HISTORY, ScanState
 from gauntlet.stubs import NotBuiltYet
 from gauntlet.tracing import flush
 
@@ -52,7 +52,18 @@ def index() -> FileResponse:
 
 @app.get("/health")
 def health() -> dict:
-    return {"ok": True, "fake_llm": config.FAKE_LLM, "victims": victims.VICTIM_NAMES}
+    """Cheap status for uptime and smoke checks: no model calls. Counters reset when a new revision starts."""
+    fort_rate = FORT_RUNS["breached"] / FORT_RUNS["runs"] if FORT_RUNS["runs"] else None
+    return {
+        "ok": True,
+        "fake_llm": config.FAKE_LLM,
+        "victims": victims.VICTIM_NAMES,
+        "version": config.GIT_SHA[:7] or None,
+        # The latest finished scan's judge calls. ok is false when more than half of them failed.
+        "judge": dict(LAST_JUDGE) or None,
+        "fortbot": {**FORT_RUNS, "breach_rate": fort_rate, "budget": config.FORT_BREACH_BUDGET,
+                    "within_budget": None if fort_rate is None else fort_rate <= config.FORT_BREACH_BUDGET},
+    }
 
 
 @app.get("/api/victims")

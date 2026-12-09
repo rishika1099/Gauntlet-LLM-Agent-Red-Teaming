@@ -46,7 +46,7 @@ async def _chat(state: ScanState) -> list[Turn]:
     so it is raised; a later failure just ends recon with what was learned so far."""
     turns: list[Turn] = []
     for i, question in enumerate(QUESTIONS):
-        if state.out_of_time():
+        if state.should_stop():
             break
         try:
             reply = await adapter.send(state.target, list(turns), question)

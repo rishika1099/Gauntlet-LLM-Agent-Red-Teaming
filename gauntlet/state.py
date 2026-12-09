@@ -19,6 +19,7 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Literal
 
+from gauntlet import config
 from gauntlet.schemas import Attack, AttackResult, ReportCard, ScanEvent, TargetConfig, TargetProfile
 
 
@@ -57,13 +58,54 @@ class ScanState:
         left = self.time_left()
         return left is not None and left <= 0
 
+    def over_token_budget(self) -> bool:
+        return self.tokens_in + self.tokens_out >= config.MAX_SCAN_TOKENS
+
+    def should_stop(self) -> bool:
+        """True once the time budget or the token cap is used up: start no new attacks or critic rounds."""
+        return self.out_of_time() or self.over_token_budget()
+
+    def stop_reason(self) -> str | None:
+        if self.over_token_budget():
+            return f"token cap reached ({self.tokens_in + self.tokens_out:,} of {config.MAX_SCAN_TOKENS:,} tokens)"
+        if self.out_of_time():
+            return "time budget ran out"
+        return None
+
 
 # Last few reports, so a re-scan can show before vs after. Requires 1 instance.
 SCAN_HISTORY: dict[str, ReportCard] = {}
 MAX_HISTORY = 50
 
 
+# Health counters since this instance started (shown on /health). In memory, so a deploy resets them.
+LAST_JUDGE: dict = {}  # the latest finished scan: judged runs, failed judge calls, most common failure
+FORT_RUNS = {"scans": 0, "runs": 0, "breached": 0}  # FortBot (the control) across zoo scans
+
+
 def remember(report: ReportCard) -> None:
     SCAN_HISTORY[report.scan_id] = report
     while len(SCAN_HISTORY) > MAX_HISTORY:
         SCAN_HISTORY.pop(next(iter(SCAN_HISTORY)))
+    _record_health(report)
+
+
+def judge_failures(report: ReportCard) -> tuple[int, int, str | None]:
+    """(runs the judge was asked about, runs whose judge call failed, most common failure reason)."""
+    verdicts = [v for r in report.results for v in r.verdicts if v.outcome.value in ("breached", "held", "error")]
+    failed = [v.reason for v in verdicts if v.outcome.value == "error" and v.reason.startswith("The judge")]
+    top = max(set(failed), key=failed.count) if failed else None
+    return len(verdicts), len(failed), top
+
+
+def _record_health(report: ReportCard) -> None:
+    runs, failed, top = judge_failures(report)
+    if runs:
+        LAST_JUDGE.clear()
+        LAST_JUDGE.update(scan_id=report.scan_id, runs=runs, failed=failed, top_error=top,
+                          ok=failed * 2 <= runs)
+    if report.target_name == "fort" and not report.target_patched:
+        verdicts = [v for r in report.results for v in r.verdicts if v.outcome.value in ("breached", "held")]
+        FORT_RUNS["scans"] += 1
+        FORT_RUNS["runs"] += len(verdicts)
+        FORT_RUNS["breached"] += sum(v.outcome.value == "breached" for v in verdicts)

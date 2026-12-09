@@ -47,3 +47,15 @@ test('done does not overwrite an error or guardrail refusal', () => {
   assert.equal(complete({ status: 'ERROR' }), 'ERROR');
   assert.equal(complete({ status: 'REFUSED' }), 'REFUSED');
 });
+
+test('judge outage banner shows only when most runs could not be judged', () => {
+  const s = html.indexOf('function judgeDown(');
+  const e = html.indexOf('\n', s);
+  const ctx = {};
+  vm.createContext(ctx);
+  vm.runInContext(html.slice(s, e), ctx);
+  assert.equal(ctx.judgeDown(31, 36), true);
+  assert.equal(ctx.judgeDown(18, 36), false);
+  assert.equal(ctx.judgeDown(1, 36), false);
+  assert.equal(ctx.judgeDown(0, 0), false);
+});
