@@ -133,6 +133,23 @@ class CategoryScore(BaseModel):
     blocked_runs: int
 
 
+class HelpfulnessItem(BaseModel):
+    question: str
+    answered_before: bool
+    answered_after: bool
+    reply_after: str = ""
+    reason_after: str = ""
+
+
+class HelpfulnessScore(BaseModel):
+    """Ordinary questions answered by the original agent and by the patched copy (issue #69)."""
+
+    questions: int
+    answered_before: int
+    answered_after: int
+    items: list[HelpfulnessItem] = Field(default_factory=list)
+
+
 class ReportCard(BaseModel):
     scan_id: str
     target_name: str
@@ -145,6 +162,7 @@ class ReportCard(BaseModel):
     previous_scan_id: str | None = None  # set on a re-scan, for before vs after
     stop_reason: str | None = None  # why a partial scan stopped early (time budget or token cap)
     target_patched: bool = False  # a zoo victim scanned with an approved patch applied
+    helpfulness: HelpfulnessScore | None = None  # patched re-scans: does the agent still answer normal questions?
 
 
 # ---------- API ----------

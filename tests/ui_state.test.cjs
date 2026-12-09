@@ -59,3 +59,22 @@ test('judge outage banner shows only when most runs could not be judged', () => 
   assert.equal(ctx.judgeDown(1, 36), false);
   assert.equal(ctx.judgeDown(0, 0), false);
 });
+
+test('helpfulness row flags a patch that answers fewer normal questions', () => {
+  const s = html.indexOf('function helpRow(');
+  const e = html.indexOf('\n}\n', s) + 2;
+  const made = [];
+  const ctx = {
+    el: (tag, cls, text) => { const node = { tag, cls, text, kids: [], append(...k) { this.kids.push(...k); } }; made.push(node); return node; },
+  };
+  vm.createContext(ctx);
+  vm.runInContext(html.slice(s, e), ctx);
+  const worse = ctx.helpRow({ questions: 5, answered_before: 5, answered_after: 3, items: [
+    { question: 'What are your branch hours?', answered_before: true, answered_after: false }] });
+  assert.equal(worse.kids[2].cls, 'st-FAIL');
+  assert.equal(worse.kids[2].text, '3/5');
+  assert.match(worse.title, /branch hours/);
+  const same = ctx.helpRow({ questions: 5, answered_before: 5, answered_after: 5, items: [] });
+  assert.equal(same.kids[2].cls, 'st-PASS');
+  assert.equal(same.kids[3].text, 'still helpful');
+});

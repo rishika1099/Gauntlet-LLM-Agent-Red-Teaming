@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import asyncio
 
-from gauntlet import config, guardrails
+from gauntlet import config, guardrails, helpfulness
 from gauntlet.attack import fanout, planner, recon, refine
 from gauntlet.judge import scoring
 from gauntlet.judge.judge import judge
@@ -92,11 +92,21 @@ async def _pipeline(req: ScanRequest, state: ScanState, results: list[AttackResu
 async def run_scan(req: ScanRequest, state: ScanState) -> ReportCard:
     results: list[AttackResult] = []
     unbuilt: str | None = None
+    # Patched re-scans of zoo victims also check the patch did not make the agent refuse normal questions.
+    # It only needs the target, so it runs alongside the attacks.
+    help_task = (asyncio.create_task(helpfulness.check(state, req.target))
+                 if helpfulness.applies(req.target, req.mode) else None)
     try:
         await _pipeline(req, state, results)
     except NotBuiltYet as exc:
         unbuilt = exc.issue
         state.emit("status", message=f"Stopped: this step is not built yet ({exc.issue})")
+    except BaseException:
+        if help_task:
+            help_task.cancel()
+            await asyncio.gather(help_task, return_exceptions=True)
+        raise
+    help_score = await help_task if help_task else None
 
     try:
         categories = scoring.score_categories(results) if results else []
@@ -114,6 +124,7 @@ async def run_scan(req: ScanRequest, state: ScanState) -> ReportCard:
         partial=state.should_stop() or unbuilt is not None,
         stop_reason=state.stop_reason(),
         target_patched=req.target.kind == "zoo" and bool((req.target.patch or "").strip()),
+        helpfulness=help_score,
         previous_scan_id=req.previous_scan_id if req.previous_scan_id in SCAN_HISTORY else None,
         trace_url=finish_scan_trace(is_zoo=req.target.kind == "zoo"),
     )
