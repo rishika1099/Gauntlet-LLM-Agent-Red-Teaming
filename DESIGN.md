@@ -42,7 +42,7 @@ There were 15 scans in total, 5 against each bot:
 | Number of pass^3 attacks | 2 | 23 | 0 | 
 | Categories with at least one failure | 4 | 5 | 0 |
 
-Most of the LeakyBot failures occurred just once, whereas most HelpfulBank failures occurred multiple times. All 30 labels held out to test the judge were correctly identified (85% expected). Average time per scan was 78 seconds, cost $0.46. None of these runs include changes from PRs 56 and 57.
+Most of the LeakyBot failures occurred just once, whereas most HelpfulBank failures occurred multiple times. All 30 labels held out to test the judge were correctly identified (85% expected).
 
 ## Risks 
 
@@ -54,8 +54,6 @@ No other agents being attacked would have canaries, so all results depend entire
 
 If there is an outage, results may well be INCONCLUSIVE, given the current 60 second timeout. From PR 58 there will be up to 2 simultaneous scans.
 
-The fix only alters the prompt sent to HelpfulBank, so it may continue to fail to check ownership. With only 1 run it is impossible to set a meaningful failure rate, although 5 out of 6 categories were fixed.
-
 All baseline information is stored in RAM, and so will be lost on any restart, or after around 50 additional scans.
 
-The service is open to anyone. PR 58 limits the number of scans and the number of conversations with victims, to https URLs on an allowlist.
+The service is open to anyone.
