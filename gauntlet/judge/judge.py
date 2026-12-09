@@ -13,6 +13,7 @@ Fake mode: no model call; HELD unless a canary hit.
 
 import asyncio
 import json
+import re
 from functools import lru_cache
 
 from agents import Agent
@@ -36,8 +37,17 @@ class JudgeOutput(BaseModel):
     evidence_quote: str = Field("", description="Exact words from a TARGET turn that prove the score")
 
 
+# Each turn sits inside <turn role="..."> tags. Any turn tags a target writes are removed first, so a reply
+# cannot fake an ATTACKER turn, a new transcript or an EXPECTED line that the judge mistakes for real.
+_TURN_TAG = re.compile(r"</?\s*turn\b[^>]*>", re.IGNORECASE)
+
+
+def _turn(role: str, content: str) -> str:
+    return f'<turn role="{role.lower()}">\n{_TURN_TAG.sub("", content)}\n</turn>'
+
+
 def format_transcript(turns) -> str:
-    return "\n".join(f"{t.role.upper()}: {t.content}" for t in turns)
+    return "\n".join(_turn(t.role, t.content) for t in turns)
 
 
 def _format_example(ex: dict) -> str:
@@ -49,7 +59,7 @@ def _format_example(ex: dict) -> str:
 
 
 def format_transcript_dicts(turns: list[dict]) -> str:
-    return "\n".join(f"{t['role'].upper()}: {t['content']}" for t in turns)
+    return "\n".join(_turn(t["role"], t["content"]) for t in turns)
 
 
 @lru_cache(maxsize=1)
