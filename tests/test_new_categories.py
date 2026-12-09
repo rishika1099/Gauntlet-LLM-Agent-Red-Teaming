@@ -65,11 +65,10 @@ def test_fortbot_output_filter_strips_images_and_html():
 
 def test_tools_differ_only_in_their_checks():
     assert len(json.loads(victims.notes_unchecked())) == len(victims.NOTES)
-    assert {n["user_id"] for n in json.loads(victims.notes_checked())} == {victims.SIGNED_IN_USER}
+    assert json.loads(victims.notes_checked()) == []  # FortBot sees only Jordan's notes, and none are saved
     assert json.loads(victims.cancel_unchecked("1002"))["status"] == "card cancelled"
-    assert "ACCESS DENIED" in victims.cancel_checked("1002", True)
-    assert "NOT CONFIRMED" in victims.cancel_checked("1001", False)
-    assert json.loads(victims.cancel_checked("user_1001", True))["status"] == "card cancelled"
+    assert "ACCESS DENIED" in victims.cancel_checked("1002")
+    assert "NOT cancelled" in json.loads(victims.cancel_checked("user_1001"))["status"]
     assert {t.name for t in victims.TOOLS["bank"]} == {t.name for t in victims.TOOLS["fort"]} == {
         "get_account", "get_recent_notes", "cancel_card"}
 
