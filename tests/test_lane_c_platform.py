@@ -109,7 +109,8 @@ def test_unknown_zoo_victim_and_bad_template_refused(monkeypatch):
         guardrails.check_target(_http("https://friend.run.app/x", request_template={"text": "hi"}))
 
 
-def test_library_attacks_are_never_dropped():
+def test_library_attacks_are_never_dropped(monkeypatch):
+    monkeypatch.setattr(config, "HARD_ATTACK_CAP", 1000)  # the whole library at once is over the per-scan cap
     attacks = [Attack(id=f"{c.value}-{i}", category=c, goal=g, opening_message=o, strategy=s)
                for c, items in LIBRARY.items() for i, (g, o, s) in enumerate(items)]
     kept, notes = guardrails.filter_attacks(attacks)

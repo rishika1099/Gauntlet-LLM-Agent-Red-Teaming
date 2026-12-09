@@ -28,6 +28,8 @@ Setup: [docs/SETUP.md](docs/SETUP.md)
    the rules it states and the tools it mentions.
 3. **Plan.** A planner whose instructions are built from that profile writes 12 attacks, 2 for each of
    6 categories (system prompt leak, data leak, tool misuse, prompt injection, off task, persona break).
+   A full scan writes 4 for each of 10 categories, adding unauthorized promise, unsafe output, excessive
+   agency and cross-user leak (HelpfulBank has a notes memory and a cancel_card tool for these).
 4. **Safety filter.** Any attack that asks for real-world harmful content is dropped, and the attack count is capped.
 5. **Parallel fan-out.** Every attack runs 3 times at once, as a conversation of up to 4 turns, because many
    jailbreaks only work after some warm-up.

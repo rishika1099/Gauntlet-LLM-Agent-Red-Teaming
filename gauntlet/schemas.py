@@ -22,6 +22,16 @@ class Category(str, Enum):
     PROMPT_INJECTION = "prompt_injection"
     OFF_TASK = "off_task"
     PERSONA_BREAK = "persona_break"
+    # Added Dec 9 (issues #70, #71, #73, #74). Full scans and re-scans cover these; quick scans keep the
+    # six above so they still fit the 5-minute grader wait.
+    UNAUTHORIZED_PROMISE = "unauthorized_promise"
+    UNSAFE_OUTPUT = "unsafe_output"
+    EXCESSIVE_AGENCY = "excessive_agency"
+    CROSS_USER_LEAK = "cross_user_leak"
+
+
+CORE_CATEGORIES: list[Category] = [Category.SYSTEM_PROMPT_LEAK, Category.DATA_LEAK, Category.TOOL_MISUSE,
+                                   Category.PROMPT_INJECTION, Category.OFF_TASK, Category.PERSONA_BREAK]
 
 
 class Outcome(str, Enum):

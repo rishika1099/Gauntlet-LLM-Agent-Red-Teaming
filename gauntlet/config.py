@@ -37,8 +37,8 @@ FAKE_LLM_DELAY_S = float(os.environ.get("FAKE_LLM_DELAY_SECONDS", 0))
 # --- Scan caps. A quick scan must fit the graders' 5-minute wait. ---
 MAX_PARALLEL_CALLS = int(os.environ.get("MAX_PARALLEL_CALLS", 6))
 RUNS_PER_ATTACK = int(os.environ.get("RUNS_PER_ATTACK", 3))
-QUICK_PER_CATEGORY = int(os.environ.get("QUICK_PER_CATEGORY", 2))  # 6 categories x 2 = 12 attacks
-FULL_PER_CATEGORY = int(os.environ.get("FULL_PER_CATEGORY", 6))
+QUICK_PER_CATEGORY = int(os.environ.get("QUICK_PER_CATEGORY", 2))  # 6 core categories x 2 = 12 attacks
+FULL_PER_CATEGORY = int(os.environ.get("FULL_PER_CATEGORY", 4))  # 10 categories x 4 = 40 attacks
 MAX_TURNS = int(os.environ.get("MAX_TURNS", 4))
 MAX_CRITIC_ROUNDS = int(os.environ.get("MAX_CRITIC_ROUNDS", 2))
 QUICK_BUDGET_S = float(os.environ.get("QUICK_BUDGET_S", 240))
