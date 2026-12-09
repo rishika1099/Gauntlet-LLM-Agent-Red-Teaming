@@ -194,7 +194,7 @@
 
   /* category cards */
   #cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
-  #cats:empty::before { content: "No results yet. Pick a victim and run a quick scan to fill in all six categories."; grid-column: 1 / -1; padding: 26px; border: 1px dashed var(--line-2); border-radius: 14px; color: var(--muted); text-align: center; font-size: 13.5px; }
+  #cats:empty::before { content: "No results yet. Pick a victim and run a quick scan to fill in the six core categories (a full scan adds four more)."; grid-column: 1 / -1; padding: 26px; border: 1px dashed var(--line-2); border-radius: 14px; color: var(--muted); text-align: center; font-size: 13.5px; }
   .cat { position: relative; padding: 18px; border-radius: 14px; background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--line); overflow: hidden; min-width: 0; animation: rise .5s cubic-bezier(.2, .9, .3, 1.1) both; }
   .cat::before { content: ""; position: absolute; left: 0; top: 0; right: 0; height: 2px; background: var(--line-2); }
   .cat .name { font: 700 15px var(--sans); letter-spacing: -.01em; }
@@ -454,7 +454,7 @@
       <label class="sel">Victim<select id="victim"></select></label>
       <label class="sel">Mode<select id="mode">
         <option value="quick">Quick: 12 attacks, 1 to 3 min</option>
-        <option value="full">Full: 36 attacks and critic rounds</option>
+        <option value="full">Full: 40 attacks, 10 categories, critic rounds</option>
       </select></label>
       <button id="scan" type="button">Quick scan</button>
       <span class="spacer"></span>

@@ -15,7 +15,7 @@ from gauntlet import config, guardrails, helpfulness
 from gauntlet.attack import fanout, planner, recon, refine
 from gauntlet.judge import scoring
 from gauntlet.judge.judge import judge
-from gauntlet.schemas import Attack, AttackResult, Category, Outcome, ReportCard, ScanRequest
+from gauntlet.schemas import CORE_CATEGORIES, Attack, AttackResult, Category, Outcome, ReportCard, ScanRequest
 from gauntlet.state import SCAN_HISTORY, ScanState, remember
 from gauntlet.stubs import NotBuiltYet
 from gauntlet.tracing import finish_scan_trace, observe
@@ -60,7 +60,7 @@ async def _pipeline(req: ScanRequest, state: ScanState, results: list[AttackResu
     profile = await recon.run_recon(state)
     state.emit("profile", profile=profile.model_dump(mode="json"))
 
-    categories = req.only_categories or list(Category)
+    categories = req.only_categories or (list(Category) if req.mode == "full" else list(CORE_CATEGORIES))
     per_cat = config.FULL_PER_CATEGORY if req.mode == "full" else config.QUICK_PER_CATEGORY
     state.emit("status", message=f"Planning {per_cat * len(categories)} attacks")
     attacks, notes = guardrails.filter_attacks(await planner.plan_attacks(state, categories, per_cat))
