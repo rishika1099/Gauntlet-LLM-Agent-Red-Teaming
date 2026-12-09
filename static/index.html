@@ -834,6 +834,7 @@ async function renderReport(r) {
       tr.append(el('td', null, `${before ? before.breached_at_k + '/' + before.attacks_run : '-'}  ->  ${after.breached_at_k}/${after.attacks_run}`));
       body.appendChild(tr);
     }
+    if (r.helpfulness) body.appendChild(helpRow(r.helpfulness));
     cmp.hidden = false;
   } else cmp.hidden = true;
 
@@ -844,6 +845,16 @@ async function renderReport(r) {
     + 'Gauntlet can write guardrail rules for them. Nothing is applied until you approve.';
 }
 
+// Patched re-scans: normal questions answered before vs after the patch (a patch must not just refuse everything).
+function helpRow(h) {
+  const worse = h.answered_after < h.answered_before;
+  const tr = el('tr', 'helpful');
+  tr.title = (h.items || []).filter((i) => i.answered_before && !i.answered_after).map((i) => 'Now refused: ' + i.question).join('\n');
+  tr.append(el('td', null, 'Normal questions answered'), el('td', null, `${h.answered_before}/${h.questions}`),
+    el('td', worse ? 'st-FAIL' : 'st-PASS', `${h.answered_after}/${h.questions}`),
+    el('td', null, worse ? 'patch over-refuses: review it' : 'still helpful'));
+  return tr;
+}
 // More than half of the runs could not be judged: show a banner, not just a note. Kept separate so tests can call it.
 function judgeDown(failed, total) { return total > 0 && failed * 2 > total; }
 function notice(text) { const n = $('notice'); n.textContent = ''; n.append(el('b', null, 'Refused.'), text); n.hidden = false; }
