@@ -3,6 +3,9 @@
 *.key
 service-account*.json
 
+*.pptx
+*.ppt
+
 # transcripts (local only, do not commit)
 *transcript*
 *TRANSCRIPT*
