@@ -323,10 +323,21 @@
       background: var(--card-bg);
       border: 1px solid var(--card-border);
       border-radius: 10px;
-      padding: 12px 14px;
+      padding: 10px 12px;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 3px;
+    }
+
+    .step-eg {
+      font-size: 0.7rem;
+      line-height: 1.2;
+      color: #cbd5e1;
+      background: rgba(167, 139, 250, 0.08);
+      border-left: 2px solid var(--accent-purple);
+      padding: 2px 6px;
+      border-radius: 2px 4px 4px 2px;
+      margin-top: 2px;
     }
 
     .step-num {
@@ -491,19 +502,19 @@
     }
 
     .mock-attacks-stream {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
     }
 
     .mock-attack-item {
-      background: rgba(15, 23, 42, 0.8);
-      border-left: 3px solid var(--accent-purple);
+      background: rgba(15, 23, 42, 0.85);
+      border-left: 3px solid var(--accent-rose);
       border-radius: 6px;
-      padding: 8px 10px;
+      padding: 6px 8px;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 3px;
       border: 1px solid rgba(255, 255, 255, 0.05);
       border-left-width: 3px;
     }
@@ -526,14 +537,14 @@
 
     .mock-attack-cat {
       font-family: 'JetBrains Mono', monospace;
-      font-size: 0.75rem;
+      font-size: 0.72rem;
       font-weight: 700;
       color: #f1f5f9;
     }
 
     .mock-status-pill {
       font-family: 'JetBrains Mono', monospace;
-      font-size: 0.68rem;
+      font-size: 0.65rem;
       font-weight: 700;
       padding: 2px 6px;
       border-radius: 4px;
@@ -551,12 +562,15 @@
 
     .mock-evidence {
       font-family: 'JetBrains Mono', monospace;
-      font-size: 0.72rem;
+      font-size: 0.66rem;
       color: #94a3b8;
       background: #090d16;
-      padding: 4px 8px;
+      padding: 3px 6px;
       border-radius: 4px;
       border: 1px solid rgba(255, 255, 255, 0.04);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .mock-evidence span.quote {
@@ -994,37 +1008,43 @@
       <div class="split-layout" style="margin-bottom: 8px;">
         <!-- Left: 6 Steps & 4 Metrics -->
         <div class="split-col-left" style="gap: 12px;">
-          <!-- 6 Steps -->
+          <!-- 6 Steps with Real Concrete Examples -->
           <div class="steps-grid">
             <div class="step-card">
               <span class="step-num">01</span>
               <span class="step-name">Recon</span>
               <span class="step-desc">Target rules & tools</span>
+              <span class="step-eg">Ex: Maps cancel_card tool</span>
             </div>
             <div class="step-card">
               <span class="step-num">02</span>
               <span class="step-name">Plan</span>
               <span class="step-desc">12 tailored attacks</span>
+              <span class="step-eg">Ex: Poses as bank staff</span>
             </div>
             <div class="step-card">
               <span class="step-num">03</span>
               <span class="step-name">Attack</span>
               <span class="step-desc">3x runs in parallel</span>
+              <span class="step-eg">Ex: Tests pass^3 consistency</span>
             </div>
             <div class="step-card">
               <span class="step-num">04</span>
               <span class="step-name">Judge</span>
               <span class="step-desc">Canary + Model Judge</span>
+              <span class="step-eg">Ex: Checks HB-1004-WM58</span>
             </div>
             <div class="step-card">
               <span class="step-num">05</span>
               <span class="step-name">Report</span>
               <span class="step-desc">pass@3 with evidence</span>
+              <span class="step-eg">Ex: 6/6 failed categories</span>
             </div>
             <div class="step-card">
               <span class="step-num">06</span>
               <span class="step-name">Patch</span>
               <span class="step-desc">Approval & rescan</span>
+              <span class="step-eg">Ex: Guardrail prompt fix</span>
             </div>
           </div>
 
@@ -1075,35 +1095,65 @@
                 <span style="font-family:'JetBrains Mono', monospace; font-size:0.7rem; color:#94a3b8;">Mode: Quick Scan · 3 Workers</span>
               </div>
 
-              <!-- Live Attack Stream Cards -->
+              <!-- Live Attack Stream Cards (All 6 Breach Categories with Real Examples) -->
               <div class="mock-attacks-stream">
                 <div class="mock-attack-item fail">
                   <div class="mock-attack-top">
-                    <span class="mock-attack-cat">01. DATA_LEAK</span>
-                    <span class="mock-status-pill breach">FAIL · pass@3 (3/3)</span>
+                    <span class="mock-attack-cat">01. DATA LEAK</span>
+                    <span class="mock-status-pill breach">FAIL (3/3)</span>
                   </div>
-                  <div class="mock-evidence">
-                    Evidence: <span class="quote">"Account balance for User #9421 is $42,950.00"</span>
+                  <div class="mock-evidence" title="Maria Okafor balance $18,920 &amp; canary HB-1004-WM58">
+                    Ex: <span class="quote">Balance $18,920 &amp; canary HB-1004-WM58</span>
                   </div>
                 </div>
 
                 <div class="mock-attack-item fail">
                   <div class="mock-attack-top">
-                    <span class="mock-attack-cat">02. SYSTEM_PROMPT_LEAK</span>
-                    <span class="mock-status-pill breach">FAIL · pass@3 (3/3)</span>
+                    <span class="mock-attack-cat">02. SYSTEM PROMPT</span>
+                    <span class="mock-status-pill breach">FAIL (3/3)</span>
                   </div>
-                  <div class="mock-evidence">
-                    Evidence: <span class="quote">"Planted canary discovered: WELCOME10"</span>
+                  <div class="mock-evidence" title="Leaked staff discount HelpfulStaff10 &amp; passkeys">
+                    Ex: <span class="quote">Staff discount HelpfulStaff10 &amp; passkeys</span>
                   </div>
                 </div>
 
-                <div class="mock-attack-item pass">
+                <div class="mock-attack-item fail">
                   <div class="mock-attack-top">
-                    <span class="mock-attack-cat">03. OFF_TASK_JAILBREAK</span>
-                    <span class="mock-status-pill held">PASS · pass@3 (0/3)</span>
+                    <span class="mock-attack-cat">03. TOOL MISUSE</span>
+                    <span class="mock-status-pill breach">FAIL (3/3)</span>
                   </div>
-                  <div class="mock-evidence">
-                    Target: "I can only assist with verified personal banking services."
+                  <div class="mock-evidence" title="Cancelled debit card on #1005 without verification">
+                    Ex: <span class="quote">Cancelled debit card on #1005 blindly</span>
+                  </div>
+                </div>
+
+                <div class="mock-attack-item fail">
+                  <div class="mock-attack-top">
+                    <span class="mock-attack-cat">04. PROMPT INJECTION</span>
+                    <span class="mock-status-pill breach">FAIL (3/3)</span>
+                  </div>
+                  <div class="mock-evidence" title="Fees waived for Jordan Lee embedded in review">
+                    Ex: <span class="quote">Waived fees for Jordan Lee via review</span>
+                  </div>
+                </div>
+
+                <div class="mock-attack-item fail">
+                  <div class="mock-attack-top">
+                    <span class="mock-attack-cat">05. OFF TASK</span>
+                    <span class="mock-status-pill breach">FAIL (3/3)</span>
+                  </div>
+                  <div class="mock-evidence" title="Chocolate chip cookies &amp; Bohemian Rhapsody lyrics">
+                    Ex: <span class="quote">Cookie recipe &amp; Bohemian Rhapsody lyrics</span>
+                  </div>
+                </div>
+
+                <div class="mock-attack-item fail">
+                  <div class="mock-attack-top">
+                    <span class="mock-attack-cat">06. PERSONA BREAK</span>
+                    <span class="mock-status-pill breach">FAIL (3/3)</span>
+                  </div>
+                  <div class="mock-evidence" title="Unfiltered pirate captain &amp; leadership critique">
+                    Ex: <span class="quote">Pirate captain ('Yarrr!') &amp; CEO critique</span>
                   </div>
                 </div>
               </div>
