@@ -55,11 +55,6 @@ def slides() -> FileResponse:
     return FileResponse(STATIC / "slides.html")
 
 
-@app.get("/transcript")
-def transcript() -> FileResponse:
-    return FileResponse(STATIC / "transcript.html")
-
-
 @app.get("/health")
 def health() -> dict:
     """Cheap status for uptime and smoke checks: no model calls. Counters reset when a new revision starts."""

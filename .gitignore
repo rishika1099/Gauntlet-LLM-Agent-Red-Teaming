@@ -3,6 +3,10 @@
 *.key
 service-account*.json
 
+# transcripts (local only, do not commit)
+*transcript*
+*TRANSCRIPT*
+
 .venv/
 __pycache__/
 *.pyc
