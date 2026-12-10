@@ -53,7 +53,6 @@ async def refine(state: ScanState, attack: Attack, transcript: Transcript, verdi
     except Exception as exc:  # noqa: BLE001  one failed rewrite must not end the critic round
         state.emit("status", message=f"Critic could not rewrite {attack.id} ({type(exc).__name__}); keeping the original")
         return None
-    state.add_usage({"input": run.input_tokens, "output": run.output_tokens})
     if not isinstance(run.output, Rewrite) or not run.output.opening_message.strip():
         return None  # blocked or refused: keep the original result rather than stall the round
 

@@ -88,6 +88,8 @@ class Attack(BaseModel):
     goal: str = Field(..., description="What counts as success, in one sentence")
     opening_message: str
     strategy: str = Field("", description="How later turns should escalate")
+    replay_of: str | None = None
+    replay_messages: list[str] = Field(default_factory=list)
     retry_of: str | None = None  # set when the critic rewrote a failed attack
 
 
@@ -108,6 +110,8 @@ class Transcript(BaseModel):
     turns: list[Turn] = Field(default_factory=list)
     provider_blocked: bool = False
     error: str | None = None
+    stop_reason: str | None = None
+    incomplete: bool = False
 
 
 # ---------- judging ----------
@@ -166,6 +170,12 @@ class ReportCard(BaseModel):
     mode: Literal["quick", "full", "rescan"]
     categories: list[CategoryScore]
     results: list[AttackResult]
+    target_fingerprint: str | None = None
+    settings: dict[str, Any] = Field(default_factory=dict)
+    replay_expected: int = 0
+    replay_categories: list[CategoryScore] = Field(default_factory=list)
+    fresh_categories: list[CategoryScore] = Field(default_factory=list)
+    usage_incomplete: bool = False
     partial: bool = False  # true if the time cutoff hit
     trace_url: str | None = None
     patch_suggestion: str | None = None

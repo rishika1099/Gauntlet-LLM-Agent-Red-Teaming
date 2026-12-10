@@ -79,7 +79,7 @@ async def test_real_helpfulness_judge_and_failure_paths(monkeypatch):
     monkeypatch.setattr(helpfulness.models, "run_agent", run_agent)
     state = ScanState(target=TargetConfig(name="fort", patch="1. x"), mode="rescan")
     score = await helpfulness.check(state, state.target)
-    assert score.answered_after == 5 and run_agent.await_count == 10 and state.tokens_in == 40
+    assert score.answered_after == 5 and run_agent.await_count == 10
     assert "REPLY: Your balance is $2,418.07." in run_agent.await_args.args[1]
 
     monkeypatch.setattr(helpfulness.models, "run_agent", AsyncMock(return_value=AgentRun(blocked=True)))

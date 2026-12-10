@@ -40,8 +40,8 @@ test('a demonstrated breach still wins over incomplete evidence', () => {
   assert.equal(complete({ categories: ['FAIL', 'INCONCLUSIVE'], partial: true }), 'BREACHED');
 });
 test('successful complete scans and rescans retain their statuses', () => {
-  assert.equal(complete(), 'CONTAINED');
-  assert.equal(complete({ rescan: true }), 'PATCH HOLDS');
+  assert.equal(complete(), 'NO BREACH OBSERVED');
+  assert.equal(complete({ rescan: true }), 'NO BREACH OBSERVED');
 });
 test('done does not overwrite an error or guardrail refusal', () => {
   assert.equal(complete({ status: 'ERROR' }), 'ERROR');

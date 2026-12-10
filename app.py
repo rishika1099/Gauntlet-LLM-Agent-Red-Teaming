@@ -66,6 +66,12 @@ def health() -> dict:
     }
 
 
+@app.get("/api/domains")
+def domain_list() -> list[dict]:
+    from gauntlet.victims.domains import catalog
+    return catalog()
+
+
 @app.get("/api/victims")
 def victim_list() -> list[str]:
     return victims.VICTIM_NAMES

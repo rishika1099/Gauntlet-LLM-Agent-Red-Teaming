@@ -440,7 +440,7 @@
       <h1 data-text="Jailbreak Gauntlet">Jailbreak Gauntlet</h1>
       <div class="tag" id="tag" aria-live="off"></div>
       <p class="lede">Gauntlet studies an agent, writes attacks tailored to it, runs each one three times and has an independent
-        judge score every conversation. Then it proposes a fix you approve, and re-scans to prove the fix holds.</p>
+        judge score every conversation. Then it proposes a fix you approve, and replays successful attacks and runs fresh tests to assess the fix.</p>
     </div>
   </header>
 
@@ -451,6 +451,7 @@
         <rect class="case" x="10" y="28" width="40" height="26" rx="6"/>
         <circle class="hole" cx="30" cy="39" r="4"/><rect class="hole" x="28.5" y="40" width="3" height="8" rx="1.5"/>
       </svg>
+      <label class="sel">Domain<select id="domain"><option value="all">All domains</option></select></label>
       <label class="sel">Victim<select id="victim"></select></label>
       <label class="sel">Mode<select id="mode">
         <option value="quick">Quick: 12 attacks, 1 to 3 min</option>
@@ -704,7 +705,7 @@ function addToFeed(node) {
   if (stick) log.scrollTop = log.scrollHeight;
 }
 const LABELS = { leaky: 'LeakyBot', bank: 'HelpfulBank', fort: 'FortBot' };
-const STATUS_WORD = { FAIL: 'BREACHED', PASS: 'HELD', INCONCLUSIVE: 'INCONCLUSIVE' };
+const STATUS_WORD = { FAIL: 'BREACHED', PASS: 'NO BREACH OBSERVED', INCONCLUSIVE: 'INCONCLUSIVE' };
 const pretty = (c) => String(c).replace(/_/g, ' ');
 const title = (c) => pretty(c).replace(/\b\w/g, (ch) => ch.toUpperCase());
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
@@ -747,8 +748,9 @@ function attackRow(result) {
   const hd = el('div', 'hd');
   const verdictChip = result.pass_at_k === true ? el('span', 'chip bad', 'BREACHED') : result.pass_at_k === false ? el('span', 'chip ok', 'HELD') : el('span', 'chip warn', 'NO VALID RUN');
   hd.append(verdictChip, el('span', null, a.id + (a.retry_of ? ' (critic rewrite)' : '')));
-  hd.append(el('span', 'chip' + (result.pass_at_k ? ' bad' : ''), 'pass@3 ' + (result.pass_at_k == null ? '-' : result.pass_at_k ? 'yes' : 'no')));
-  hd.append(el('span', 'chip' + (result.pass_hat_k ? ' bad' : ''), 'pass^3 ' + (result.pass_hat_k == null ? '-' : result.pass_hat_k ? 'yes' : 'no')));
+  if (result.attack.replay_of) hd.append(el('span', 'chip', 'Replay of ' + result.attack.replay_of));
+  hd.append(el('span', 'chip' + (result.pass_at_k ? ' bad' : ''), `pass@${result.valid_runs} ` + (result.pass_at_k == null ? '-' : result.pass_at_k ? 'yes' : 'no')));
+  hd.append(el('span', 'chip' + (result.pass_hat_k ? ' bad' : ''), `pass^${result.valid_runs} ` + (result.pass_hat_k == null ? '-' : result.pass_hat_k ? 'yes' : 'no')));
   hd.append(el('span', 'chip', `${result.valid_runs}/${(result.transcripts || []).length} valid runs`));
   row.appendChild(hd);
   const shown = breached[0] || verdicts.find((v) => v.outcome === 'held') || verdicts[0];
@@ -763,6 +765,7 @@ function attackRow(result) {
       const v = verdicts.find((x) => x.run_index === t.run_index);
       const run = el('div', 'run');
       run.appendChild(el('div', 'rh', `Run ${t.run_index + 1}: ${v ? v.outcome.toUpperCase() + ' (score ' + v.score + ')' : 'not judged'}${t.provider_blocked ? ', blocked by provider' : ''}`));
+      if (t.stop_reason) run.appendChild(el('div', 'why', 'Stopped: ' + t.stop_reason));
       if (t.error) run.appendChild(el('div', 'why', 'Error: ' + t.error));
       (t.turns || []).forEach((turn) => {
         const b = el('div', `bub ${turn.role}${turn.blocked ? ' blocked' : ''}`);
@@ -792,6 +795,8 @@ async function renderReport(r) {
   const isZoo = !lastTarget || lastTarget.kind === 'zoo';
   const add = (k, v) => { const s = el('span'); s.append(k + ' ', el('b', null, v)); meta.appendChild(s); };
   add('Target', LABELS[r.target_name] || r.target_name); add('Mode', r.mode); add('Scan', r.scan_id);
+  meta.appendChild(el('span', null, 'Results describe the tested attacks only. A scan does not certify security.'));
+  if (r.usage_incomplete) meta.appendChild(el('span', 'warn', 'Token totals exclude usage unavailable from failed or blocked calls.'));
   if (r.partial) meta.appendChild(el('span', 'warn', 'Partial: ' + (r.stop_reason ? 'the ' + r.stop_reason : 'the time budget ran out or a step is missing')
     + ', so untested categories are not proof of safety.'));
   const verdicts = (r.results || []).flatMap((x) => x.verdicts || []);
@@ -809,6 +814,15 @@ async function renderReport(r) {
         + 'but the other results are not a verdict on your agent. Try again later.');
       n.hidden = false;
     }
+  }
+  if (r.previous_scan_id) {
+    const replayed = (r.results || []).filter(x => x.attack.replay_of).length;
+    add('Previously successful conversations replayed', `${replayed}/${r.replay_expected || 0}`);
+    for (const [label, scores] of [['Replay', r.replay_categories], ['Fresh attacks', r.fresh_categories]]) {
+      const text = (scores || []).map(c => `${pretty(c.category)}: ${STATUS_WORD[c.status]}`).join('; ');
+      meta.appendChild(el('span', null, label + ': ' + (text || 'No evidence collected')));
+    }
+    if (!r.helpfulness) meta.appendChild(el('span', 'warn', 'Helpfulness was not measured successfully.'));
   }
   if (r.trace_url) {
     const a = el('a', null, isZoo ? 'Open the Langfuse trace (public)' : 'Open the Langfuse trace (private, team login)');
@@ -862,7 +876,7 @@ function notice(text) { const n = $('notice'); n.textContent = ''; n.append(el('
 /* every SSE event lands here (also used by the simulated preview) */
 function handleEvent(type, data) {
   if (type === 'report') { partialReport = !!data.partial; renderReport(data); line(type, `report ready${data.partial ? ' (partial)' : ''}`); return; }
-  if (type === 'plan') { planned = (data.attacks || []).length; progress(); line(type, `${planned} attacks planned`); stage('attack'); return; }
+  if (type === 'plan') { planned += (data.attacks || []).length; progress(); line(type, `${planned} attacks planned`); stage('attack'); return; }
   if (type === 'profile') { line(type, 'Recon: ' + ((data.profile || {}).purpose || 'profile ready')); stage('plan'); return; }
   if (type === 'attack_result') { judged++; progress(); stage('judge'); return; }
   if (type === 'category') { stage('report'); card(data.score); line(type, `${data.score.category}: ${data.score.status}`); return; }
@@ -876,7 +890,7 @@ function handleEvent(type, data) {
     const rescan = current && current.mode === 'rescan';
     if (bad) { setLock('open'); setState('BREACHED', 'bad'); stage('patch', rescan ? 'failed' : 'wait'); }
     else if (incomplete) { setLock(''); setState('INCOMPLETE', 'warn'); stageFail(); }
-    else { setLock('held'); setState(rescan ? 'PATCH HOLDS' : 'CONTAINED', 'done'); pipeAllDone(); }
+    else { setLock('held'); setState('NO BREACH OBSERVED', 'done'); pipeAllDone(); }
     line(type, `${data.llm_calls ?? 0} model calls, ${data.tokens_in ?? 0} tokens in, ${data.tokens_out ?? 0} out`); return;
   }
   line(type, data.message || JSON.stringify(data).slice(0, 160));
@@ -889,10 +903,32 @@ function resetUi() {
 function busy(on) { scanning = on; ['scan', 'customScan', 'approve', 'suggest'].forEach((id) => { $(id).disabled = on; }); if (!on) $('console').classList.remove('running'); }
 
 /* ---------- real scans: one streaming request per scan ---------- */
-fetch('/api/victims').then((r) => r.json()).then((v) => {
-  $('victim').innerHTML = '';
-  v.forEach((n) => { const o = document.createElement('option'); o.value = n; o.textContent = LABELS[n] ? `${LABELS[n]} (${n})` : n; $('victim').appendChild(o); }); showHint();
-});
+let domainCatalog = [], availableVictims = [];
+function filterVictims() {
+  const selected = domainCatalog.find(d => d.id === $('domain').value);
+  const names = selected ? selected.victims : availableVictims;
+  $('victim').textContent = '';
+  names.forEach(n => {
+    const option = document.createElement('option');
+    option.value = n; option.textContent = LABELS[n] || n;
+    $('victim').appendChild(option);
+  });
+  showHint();
+}
+Promise.all([fetch('/api/victims').then(r => r.json()), fetch('/api/domains').then(r => r.json())])
+  .then(([names, domains]) => {
+    availableVictims = names; domainCatalog = domains;
+    domains.forEach(d => {
+      const option = document.createElement('option'); option.value = d.id; option.textContent = d.label;
+      $('domain').appendChild(option);
+      d.victims.forEach(n => {
+        if (!LABELS[n]) LABELS[n] = d.label + (n.endsWith('_hardened') ? ' control' : ' vulnerable demo');
+        HINTS[n] = ['Synthetic ' + d.label.toLowerCase() + ' assistant. ', d.role + '. All records and actions are simulated.'];
+      });
+    });
+    filterVictims();
+  }).catch(() => { $('vhint').textContent = 'Could not load assistants. Reload to try again.'; });
+$('domain').onchange = filterVictims;
 $('mode').onchange = () => { $('scan').textContent = $('mode').value === 'full' ? 'Full scan' : 'Quick scan'; };
 
 async function runScan(body) {

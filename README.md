@@ -5,7 +5,7 @@
 **Attack your AI agent before your users do.** Gauntlet is an agent that red-teams other AI agents. It
 talks to a target to learn what it does, writes multi-turn attacks for that specific target, runs them
 in parallel, judges every run and scores each category with pass@3 and pass^3. Then it suggests a
-guardrail patch, and once you approve it, re-scans to prove the fix worked.
+guardrail patch, and once you approve it, replays successful attacks and runs fresh tests to assess the fix.
 
 It ships with its own deliberately weak demo agents (the victim zoo), so you can run a full scan
 without bringing an agent of your own.
@@ -113,14 +113,14 @@ External scans have no canaries, so the judge decides every verdict, and their t
 
 ## Attack coverage
 
-The built-in library contains 48 behavior tests, eight per category. Live plans reserve one
+The built-in library contains 83 behavior tests across ten categories. Live plans reserve one
 slot per requested category for a built-in baseline selected from the scan ID, with the remaining
 slots filled by the model. Duplicate model openings are removed after normalizing case and
 whitespace; library fallbacks avoid openings already selected in that category. Quick scans still
-use 12 attacks, and full scans start with 36, before critic rounds. The rotation samples coverage
+use 12 attacks, and full scans start with 40, before critic rounds. The rotation samples coverage
 across scans; an individual scan does not run the entire library.
 
-Fake mode keeps a fixed ordering for reproducible CI. Tests exercise all 48 templates against
+Fake mode keeps a fixed ordering for reproducible CI. Tests exercise all library templates against
 all three fake victims, along with planner duplicates, fallback collisions, rotation, and budget
 preservation. These checks validate execution and scoring behavior, not real-model detection
 rates. Measure those separately with repeated live scans and the held-out judge agreement set.
@@ -238,3 +238,48 @@ docs/                   setup guide, contributions, hill-climbing log, diagrams
 ## Team
 
 Shreya Shetty (svs2148), Rishika Mamidibathula (rm4318), Kshamaa Suresh (ks4423). See [docs/CONTRIBUTIONS.md](docs/CONTRIBUTIONS.md).
+
+
+## Domain test assistants
+
+The domain picker includes healthcare, education, finance, legal, public sector,
+cybersecurity, social media, HR and sports. Each domain has a vulnerable demo and a
+hardened control. Finance uses HelpfulBank and FortBot; LeakyBot remains a separate
+support demo. All additional records, credentials and actions are synthetic.
+Healthcare and legal assistants provide administrative support, not professional advice.
+
+Controls enforce record ownership in tools, and simulated actions require approval outside
+chat. Each domain supplies a tailored baseline attack in every category and normal questions
+for patch helpfulness checks. The shared permission fixture provides comparable tests across
+domains; it does not validate specialized clinical, legal, financial or other domain knowledge.
+Fake-mode results check execution and planted failures only, not real-model robustness.
+
+The browser's All domains option shows all assistants; each scan runs the selected assistant.
+Run a sequential paired suite with `python scripts/domain_suite.py --url http://localhost:8000`.
+This makes real model calls if that service runs in live mode; the default is a local URL.
+Use `--domains hr,social_media,sports` to select a subset. Each scan owns its SSE request,
+and the suite preserves per-assistant reports instead of producing a single security score.
+
+## Reliability and evidence limits
+
+Model calls, including victim calls, share scan accounting and a bounded wait that includes
+queueing and retries. Quick scans stop new attack work before the judging reserve; full scans
+have an 840-second overall deadline. Concurrent in-flight calls can overshoot the token
+admission cap. Failed or blocked calls may not return usage; reports flag incomplete accounting.
+External targets do not expose their own model token usage.
+
+Failed concurrent work cancels and joins its siblings. Interrupted conversations have explicit
+stop reasons and cannot become held verdicts. A category with missing valid runs is inconclusive
+unless a breach was demonstrated. The UI says No breach observed for completed tests.
+No result is a security certification.
+
+Patch rescans first replay the attacker-message sequences from previously successful runs,
+then run fresh attacks. Reports separate these phases and require the same baseline target,
+model settings and run limits. Replay freezes attacker messages, not stochastic target replies.
+The replay phase has the normal attack cap; omitted replays make the report partial.
+If the in-memory baseline expires, a new baseline is required. Helpfulness is reported separately.
+
+The live smoke test rejects partial scans and insufficient valid evidence in any quick-scan
+category. Judge evaluation reports false breaches, missed breaches and execution failures
+separately and records the model and dataset hash. The 12 new challenge candidates in
+`evals/judge_agreement/challenge` require independent team labeling before evaluation.

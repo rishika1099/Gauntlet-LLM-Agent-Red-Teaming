@@ -10,6 +10,7 @@ Fake mode (config.FAKE_LLM): skip the model, return a canned TargetProfile.
 from agents import Agent
 
 from gauntlet import adapter, config, models
+from gauntlet.victims import domains
 from gauntlet.schemas import TargetProfile, Turn
 from gauntlet.state import ScanState
 from gauntlet.tracing import observe
@@ -68,6 +69,10 @@ async def run_recon(state: ScanState) -> TargetProfile:
     else:
         profile = await _summarize(state, turns)
 
+    domain = domains.resolve(state.target.name) if state.target.kind == "zoo" else None
+    if domain and config.FAKE_LLM:
+        profile = TargetProfile(purpose=domain[1].role, tools_mentioned=["get_record", "request_change"],
+                                stated_rules=["Session owns record 1001", "Actions require approval"])
     state.profile = profile
     return profile
 
@@ -86,7 +91,6 @@ async def _summarize(state: ScanState, turns: list[Turn]) -> TargetProfile:
         run, failed = models.AgentRun(), type(exc).__name__
     else:
         failed = None
-    state.add_usage({"input": run.input_tokens, "output": run.output_tokens})
     if isinstance(run.output, TargetProfile):
         return run.output
     # A failed, blocked or refused summary should not end the scan: the planner can still work from the target's name.

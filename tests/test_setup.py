@@ -31,7 +31,7 @@ def sse_events(body: dict) -> list[tuple[str, dict]]:
 
 def test_health():
     body = client.get("/health").json()
-    assert body["ok"] and body["fake_llm"] and body["victims"] == ["leaky", "bank", "fort"]
+    assert body["ok"] and body["fake_llm"] and set(["leaky", "bank", "fort"]).issubset(body["victims"])
 
 
 def test_sse_format():
