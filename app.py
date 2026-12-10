@@ -90,8 +90,6 @@ async def _stream(req: ScanRequest):
 
 async def _scan_frames(req: ScanRequest):
     state = ScanState(target=req.target, mode=req.mode)
-    if req.mode in ("quick", "rescan"):
-        state.deadline_s = config.QUICK_BUDGET_S - config.JUDGE_RESERVE_S
     yield ScanEvent(type="status", data={"message": "Scan started", "scan_id": state.scan_id}).to_sse()
 
     scan_task = asyncio.create_task(run_scan(req, state))
