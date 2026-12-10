@@ -50,6 +50,11 @@ def index() -> FileResponse:
     return FileResponse(STATIC / "index.html")
 
 
+@app.get("/slides")
+def slides() -> FileResponse:
+    return FileResponse(STATIC / "slides.html")
+
+
 @app.get("/health")
 def health() -> dict:
     """Cheap status for uptime and smoke checks: no model calls. Counters reset when a new revision starts."""
