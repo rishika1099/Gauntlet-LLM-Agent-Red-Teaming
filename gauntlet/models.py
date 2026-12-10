@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass
+import os
 from typing import Any
 
 from agents import Agent, ModelRefusalError, ModelSettings, Runner, set_tracing_disabled
@@ -35,6 +36,19 @@ SETTINGS = ModelSettings(extra_args={**config.VERTEX_ARGS, "timeout": config.MOD
 OPENAI_SETTINGS = ModelSettings()
 
 _semaphore: asyncio.Semaphore | None = None
+_call_lock = asyncio.Lock()
+_last_call_time: float = 0.0
+
+
+async def _rate_limit_pace() -> None:
+    global _last_call_time
+    async with _call_lock:
+        loop = asyncio.get_running_loop()
+        now = loop.time()
+        elapsed = now - _last_call_time
+        if elapsed < 4.2:
+            await asyncio.sleep(4.2 - elapsed)
+        _last_call_time = loop.time()
 
 
 def _sem() -> asyncio.Semaphore:
@@ -46,14 +60,20 @@ def _sem() -> asyncio.Semaphore:
 
 def model(name: str) -> LitellmModel | str:
     """Gemini ids ('vertex_ai/...') go through LiteLLM; OpenAI ids are passed as plain strings."""
-    if name.startswith("vertex_ai/") or "/" in name:
-        # api_key is unused: Vertex AI uses gcloud / service account credentials.
+    if name.startswith("vertex_ai/"):
         return LitellmModel(model=name, api_key="unused")
+    elif "/" in name:
+        api_key = os.environ.get("GEMINI_API_KEY") or "unused"
+        return LitellmModel(model=name, api_key=api_key)
     return name
 
 
 def settings_for(name: str) -> ModelSettings:
-    return SETTINGS if "/" in name else OPENAI_SETTINGS
+    if name.startswith("vertex_ai/"):
+        return SETTINGS
+    elif "/" in name:
+        return ModelSettings(extra_args={"timeout": config.MODEL_TIMEOUT_S, "num_retries": 3})
+    return OPENAI_SETTINGS
 
 
 @dataclass
@@ -75,8 +95,8 @@ async def run_agent(agent: Agent[Any], input: str | list[Any], *, context: Any =
         left = state.call_time_left(judging.get())
         if left is not None:
             timeout = min(timeout, max(0, left))
-    if timeout <= 0:
-        raise TimeoutError("Scan call deadline expired")
+            if timeout <= 0:
+                raise TimeoutError("Scan call deadline expired")
     # Includes waiting for the concurrency slot, provider retries and SDK tool turns.
     async with asyncio.timeout(timeout):
         async with _sem():

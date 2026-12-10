@@ -152,7 +152,12 @@ async def _run_scan(req: ScanRequest, state: ScanState) -> ReportCard:
     timed_out = False
     help_score = None
     try:
-        async with asyncio.timeout(max(0, state.call_time_left(True))):
+        left = state.call_time_left(True)
+        if left is not None:
+            async with asyncio.timeout(max(0, left)):
+                await _pipeline(req, state, results)
+                help_score = await help_task if help_task else None
+        else:
             await _pipeline(req, state, results)
             help_score = await help_task if help_task else None
     except TimeoutError:
@@ -209,9 +214,7 @@ async def _run_scan(req: ScanRequest, state: ScanState) -> ReportCard:
 
 
 async def run_scan(req: ScanRequest, state: ScanState) -> ReportCard:
-    if state.total_deadline_s is None:
-        state.total_deadline_s = config.QUICK_BUDGET_S if req.mode != "full" else 840
-    if state.deadline_s is None:
-        state.deadline_s = state.total_deadline_s - config.JUDGE_RESERVE_S
+    state.total_deadline_s = None
+    state.deadline_s = None
     with scan_scope(state):
         return await _run_scan(req, state)

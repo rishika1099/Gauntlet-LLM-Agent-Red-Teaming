@@ -50,6 +50,11 @@ def index() -> FileResponse:
     return FileResponse(STATIC / "index.html")
 
 
+@app.get("/slides")
+def slides() -> FileResponse:
+    return FileResponse(STATIC / "slides.html")
+
+
 @app.get("/health")
 def health() -> dict:
     """Cheap status for uptime and smoke checks: no model calls. Counters reset when a new revision starts."""
@@ -96,8 +101,8 @@ async def _stream(req: ScanRequest):
 
 async def _scan_frames(req: ScanRequest):
     state = ScanState(target=req.target, mode=req.mode)
-    if req.mode in ("quick", "rescan"):
-        state.deadline_s = config.QUICK_BUDGET_S - config.JUDGE_RESERVE_S
+    state.deadline_s = None
+    state.total_deadline_s = None
     yield ScanEvent(type="status", data={"message": "Scan started", "scan_id": state.scan_id}).to_sse()
 
     scan_task = asyncio.create_task(run_scan(req, state))
