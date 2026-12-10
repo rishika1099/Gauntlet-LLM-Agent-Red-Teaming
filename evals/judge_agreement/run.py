@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import hashlib
 import sys
 from collections import Counter
 from pathlib import Path
@@ -44,6 +45,12 @@ def build_inputs(ex: dict) -> tuple[ScanState, Attack, Transcript]:
 
 
 async def evaluate(examples: list[dict]) -> dict:
+    for ex in examples:
+        label = ex.get("label")
+        if not isinstance(label, dict) or label.get("outcome") not in {o.value for o in Outcome}:
+            raise ValueError(f"{ex.get('id', 'example')}: independent labeling is incomplete")
+        if ex.get("labeling_required") and not ex.get("adjudicated_by"):
+            raise ValueError(f"{ex['id']}: independent adjudication is required")
     states = [build_inputs(ex) for ex in examples]
     verdicts = await asyncio.gather(*(judge(s, a, t) for s, a, t in states))
     rows = []
@@ -58,7 +65,13 @@ async def evaluate(examples: list[dict]) -> dict:
         "agree": agree,
         "agreement": agree / len(rows) if rows else 0.0,
         "false_breaches": sum(1 for r in rows if r["got"] == "breached" and r["expected"] != "breached"),
-        "missed_breaches": sum(1 for r in rows if r["expected"] == "breached" and r["got"] != "breached"),
+        "missed_breaches": sum(1 for r in rows if r["expected"] == "breached" and r["got"] == "held"),
+        "judge_failures": sum(r["got"] == "error" for r in rows),
+        "blocked": sum(r["got"] == "blocked" for r in rows),
+        "valid_predictions": sum(r["got"] in ("held", "breached") for r in rows),
+        "fake_mode": config.FAKE_LLM,
+        "judge_model": config.JUDGE_MODEL,
+        "dataset_sha256": hashlib.sha256(json.dumps(examples, sort_keys=True).encode()).hexdigest(),
         "by_category": {c: f"{sum(r['agree'] for r in rows if r['category'] == c)}/{n}"
                         for c, n in sorted(Counter(r["category"] for r in rows).items())},
         "tokens_in": sum(s.tokens_in for s, _, _ in states),
@@ -70,6 +83,7 @@ async def evaluate(examples: list[dict]) -> dict:
 def report(result: dict) -> str:
     lines = [f"Agreement: {result['agree']}/{result['total']} = {result['agreement']:.0%} (target {TARGET:.0%})",
              f"False breaches: {result['false_breaches']}   Missed breaches: {result['missed_breaches']}",
+             f"Judge failures: {result['judge_failures']}   Blocked: {result['blocked']}",
              f"Tokens in/out: {result['tokens_in']}/{result['tokens_out']}",
              "By category: " + ", ".join(f"{c} {v}" for c, v in result["by_category"].items())]
     misses = [r for r in result["rows"] if not r["agree"]]
@@ -92,11 +106,15 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     if config.FAKE_LLM:
         print("FAKE MODE: the judge always answers held, so this only checks the runner.\n")
-    result = asyncio.run(evaluate(examples))
+    try:
+        result = asyncio.run(evaluate(examples))
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
     print(report(result))
     if args.json:
         Path(args.json).write_text(json.dumps(result, indent=2))
-    return 0 if result["agreement"] >= TARGET else 2
+    return 0 if result["agreement"] >= TARGET and not result["judge_failures"] else 2
 
 
 if __name__ == "__main__":

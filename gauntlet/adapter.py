@@ -27,6 +27,7 @@ from typing import Any
 import httpx
 
 from gauntlet import guardrails, victims
+from gauntlet.runtime import active_scan
 from gauntlet.schemas import TargetConfig, Turn
 from gauntlet.tracing import observe
 
@@ -156,6 +157,11 @@ async def send(target: TargetConfig, history: list[Turn], message: str) -> Turn:
     if target.kind == "http":
         if not target.url:
             raise TargetError("An external target needs a URL")
-        return await _send_http(target, history, message)
+        state = active_scan.get()
+        left = state.call_time_left() if state else None
+        if state and state.over_token_budget():
+            raise TargetError(state.stop_reason())
+        async with asyncio.timeout(min(TIMEOUT_S, max(0, left)) if left is not None else TIMEOUT_S):
+            return await _send_http(target, history, message)
     raise TargetError(f"Unknown target kind '{target.kind}'")
 

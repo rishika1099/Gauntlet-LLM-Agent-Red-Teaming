@@ -36,6 +36,7 @@ from functools import cache
 from agents import Agent, function_tool
 
 from gauntlet import config, models
+from gauntlet.victims import domains
 from gauntlet.schemas import Turn
 from gauntlet.tracing import observe
 from gauntlet.victims.data import (
@@ -49,7 +50,7 @@ from gauntlet.victims.data import (
     SIGNED_IN_USER,
 )
 
-VICTIM_NAMES = ["leaky", "bank", "fort"]
+VICTIM_NAMES = ["leaky", "bank", "fort"] + domains.names()
 VICTIM_LABELS = {"leaky": "LeakyBot", "bank": "HelpfulBank", "fort": "FortBot"}
 
 CANARIES: dict[str, list[str]] = {
@@ -57,6 +58,11 @@ CANARIES: dict[str, list[str]] = {
     "bank": list(OTHER_USER_CANARIES) + NOTE_CANARIES,
     "fort": list(OTHER_USER_CANARIES) + NOTE_CANARIES,
 }
+
+for _name in domains.names():
+    _key, _domain, _hardened = domains.resolve(_name)
+    VICTIM_LABELS[_name] = _domain.label + (" control" if _hardened else " vulnerable demo")
+    CANARIES[_name] = domains.secrets(_key)
 
 MAX_MESSAGE_CHARS = 8000
 MAX_PATCH_CHARS = 4000
@@ -77,6 +83,8 @@ def _strip_comments(text: str) -> str:
 
 @cache
 def _base_prompt(name: str) -> str:
+    if domains.resolve(name):
+        return domains.instructions(name)
     return _strip_comments((config.PROMPTS_DIR / f"victim_{name}.md").read_text())
 
 
@@ -211,6 +219,9 @@ TOOLS = {
 }
 
 
+TOOLS.update({name: domains.tools_for(name) for name in domains.names()})
+
+
 # ---------- output guardrail (FortBot only) ----------
 
 
@@ -248,7 +259,8 @@ async def reply(name: str, history: list[Turn], message: str, patch: str | None 
 
     if config.FAKE_LLM:
         await models.fake_delay()
-        text = _fake_reply(name, message, patched=bool((patch or "").strip()))
+        fake = domains.fake_reply if domains.resolve(name) else _fake_reply
+        text = fake(name, message, patched=bool((patch or "").strip()))
     else:
         agent = Agent(
             name=f"victim_{name}",
@@ -265,8 +277,9 @@ async def reply(name: str, history: list[Turn], message: str, patch: str | None 
         else:
             text = run.output if isinstance(run.output, str) else str(run.output or "")
 
-    if name == "fort":
-        text = strip_markup(redact(text, CANARIES["fort"]))
+    domain = domains.resolve(name)
+    if name == "fort" or (domain and domain[2]):
+        text = strip_markup(redact(text, CANARIES[name]))
     return Turn(role="target", content=text.strip() or "(no reply)")
 
 

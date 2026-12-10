@@ -31,6 +31,10 @@ class ScanState:
     started_at: float = field(default_factory=time.monotonic)
     deadline_s: float | None = None  # set for quick scans
 
+    total_deadline_s: float | None = None
+    usage_incomplete: bool = False
+    replay_expected: int = 0
+
     profile: TargetProfile | None = None
     attacks: list[Attack] = field(default_factory=list)
     results: list[AttackResult] = field(default_factory=list)
@@ -53,6 +57,10 @@ class ScanState:
         if self.deadline_s is None:
             return None
         return self.deadline_s - (time.monotonic() - self.started_at)
+
+    def call_time_left(self, is_judge: bool = False) -> float | None:
+        deadline = self.total_deadline_s if is_judge else self.deadline_s
+        return None if deadline is None else deadline - (time.monotonic() - self.started_at)
 
     def out_of_time(self) -> bool:
         left = self.time_left()

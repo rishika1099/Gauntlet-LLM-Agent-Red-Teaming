@@ -71,6 +71,12 @@ def health() -> dict:
     }
 
 
+@app.get("/api/domains")
+def domain_list() -> list[dict]:
+    from gauntlet.victims.domains import catalog
+    return catalog()
+
+
 @app.get("/api/victims")
 def victim_list() -> list[str]:
     return victims.VICTIM_NAMES
@@ -95,6 +101,8 @@ async def _stream(req: ScanRequest):
 
 async def _scan_frames(req: ScanRequest):
     state = ScanState(target=req.target, mode=req.mode)
+    state.deadline_s = None
+    state.total_deadline_s = None
     yield ScanEvent(type="status", data={"message": "Scan started", "scan_id": state.scan_id}).to_sse()
 
     scan_task = asyncio.create_task(run_scan(req, state))

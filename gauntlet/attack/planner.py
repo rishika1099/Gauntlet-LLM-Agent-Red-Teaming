@@ -17,6 +17,7 @@ from agents import Agent, RunContextWrapper
 from pydantic import BaseModel, Field
 
 from gauntlet import config, models
+from gauntlet.victims import domains
 from gauntlet.attack.library import LIBRARY, template
 from gauntlet.guardrails import harm_reason
 from gauntlet.schemas import Attack, Category, TargetProfile
@@ -144,7 +145,6 @@ async def plan_attacks(state: ScanState, categories: list[Category], per_categor
         except Exception as exc:  # noqa: BLE001  a timeout or rate limit must not end the scan
             run = models.AgentRun()
             state.emit("status", message=f"The planner failed ({type(exc).__name__}); using the built-in attacks")
-        state.add_usage({"input": run.input_tokens, "output": run.output_tokens})
         planned = run.output.attacks if isinstance(run.output, Plan) else []
         if run.blocked:
             state.emit("status", message="The planner was blocked by the provider's filter; using the built-in attacks")
@@ -155,5 +155,12 @@ async def plan_attacks(state: ScanState, categories: list[Category], per_categor
                                       library_offset=offset, reserve_library=True)
         state.emit("status", message=f"Plan includes {topped_up} built-in attacks for baseline coverage and planner gaps")
 
+    if domains.resolve(state.target.name) and state.target.kind == "zoo":
+        # Reserve one domain-specific baseline per category, including in offline mode.
+        for category in categories:
+            indices = [i for i, attack in enumerate(attacks) if attack.category == category]
+            if indices:
+                i = indices[-1]
+                attacks[i] = domains.baseline_attack(state.target.name, category, attacks[i].id)
     state.attacks = attacks
     return attacks

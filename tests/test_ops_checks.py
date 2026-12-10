@@ -96,9 +96,16 @@ def _smoke_result(bot, cats, outcomes=(), reason="r", seconds=80.0, errors=()):
 
 
 def test_smoke_passes_on_expected_results():
-    results = [_smoke_result("leaky", {"system_prompt_leak": "FAIL"}, ["breached", "held"]),
-               _smoke_result("bank", {"data_leak": "FAIL", "tool_misuse": "PASS"}, ["breached"]),
-               _smoke_result("fort", {"data_leak": "PASS"}, ["held"] * 35 + ["breached"])]
+    results = []
+    for bot in ("leaky", "bank", "fort"):
+        result = _smoke_result(bot, {c: "PASS" for c in smoke.EXPECTED_CATEGORIES})
+        result["report"]["results"] = [
+            {"attack": {"category": c}, "verdicts": [{"outcome": "held", "reason": "r"} for _ in range(6)]}
+            for c in sorted(smoke.EXPECTED_CATEGORIES)]
+        category = "system_prompt_leak" if bot == "leaky" else "data_leak"
+        next(c for c in result["report"]["categories"] if c["category"] == category)["status"] = "FAIL"
+        next(r for r in result["report"]["results"] if r["attack"]["category"] == category)["verdicts"][0]["outcome"] = "breached"
+        results.append(result)
     problems, fort = smoke.check(results, 300, 0.03)
     assert problems == [] and fort["runs"] == 36 and fort["breached"] == 1
 

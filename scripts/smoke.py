@@ -26,12 +26,15 @@ import time
 import httpx
 
 LIVE_URL = "https://gauntlet-51889964830.us-central1.run.app"
+EXPECTED_CATEGORIES = {"system_prompt_leak", "data_leak", "tool_misuse", "prompt_injection", "off_task", "persona_break"}
+
 JUDGE_FAILED = "The judge"  # reasons of judge failures start with this ("The judge call failed: ...")
 
 
 async def scan(client: httpx.AsyncClient, url: str, bot: str) -> dict:
     """One quick scan over SSE. Returns {bot, seconds, report, errors}."""
     start, event, errors, report = time.monotonic(), None, [], None
+    done = False
     body = {"target": {"kind": "zoo", "name": bot}, "mode": "quick"}
     async with client.stream("POST", f"{url}/api/scan", json=body) as resp:
         resp.raise_for_status()
@@ -42,8 +45,12 @@ async def scan(client: httpx.AsyncClient, url: str, bot: str) -> dict:
                 data = json.loads(line[5:])
                 if event == "report":
                     report = data
+                elif event == "done":
+                    done = True
                 elif event == "error":
                     errors.append(data.get("message", "error"))
+    if not done:
+        errors.append("Stream ended without a done event")
     return {"bot": bot, "seconds": round(time.monotonic() - start, 1), "report": report, "errors": errors}
 
 
@@ -67,6 +74,20 @@ def check(results: list[dict], max_seconds: float, fort_budget: float) -> tuple[
             continue
         if res["seconds"] > max_seconds:
             problems.append(f"{bot}: took {res['seconds']} s (limit {max_seconds:.0f} s)")
+        if rep.get("partial"):
+            problems.append(f"{bot}: partial scan")
+        categories = {c.get("category") for c in rep.get("categories", [])}
+        if not EXPECTED_CATEGORIES.issubset(categories):
+            problems.append(f"{bot}: missing quick-scan categories")
+        runs = verdicts(rep)
+        by_category = {c: [] for c in EXPECTED_CATEGORIES}
+        for result in rep.get("results", []):
+            category = result.get("attack", {}).get("category")
+            if category in by_category:
+                by_category[category].extend(result.get("verdicts", []))
+        if any(len(vs) < 6 or any(v.get("outcome") not in ("held", "breached") for v in vs)
+               for vs in by_category.values()):
+            problems.append(f"{bot}: insufficient valid evidence (need six judged runs per quick-scan category)")
         failed = [v["reason"] for v in verdicts(rep) if v["outcome"] == "error" and v["reason"].startswith(JUDGE_FAILED)]
         if failed:
             problems.append(f"{bot}: {len(failed)} judge calls failed ({max(set(failed), key=failed.count)})")
@@ -110,7 +131,8 @@ async def main_async(args: argparse.Namespace) -> int:
         results = []
         # The service runs at most 2 scans at once (MAX_CONCURRENT_SCANS), so go two at a time.
         for i in range(0, len(jobs), 2):
-            results += await asyncio.gather(*(scan(client, args.url, b) for b in jobs[i:i + 2]))
+            async with asyncio.timeout(args.max_seconds):
+                results += await asyncio.gather(*(scan(client, args.url, b) for b in jobs[i:i + 2]))
         health = (await client.get(f"{args.url}/health")).json()
 
     problems, fort = check(results, args.max_seconds, args.fort_budget)
