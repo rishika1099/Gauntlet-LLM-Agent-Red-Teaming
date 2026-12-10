@@ -93,15 +93,3 @@
 > Gauntlet drops directly into your CI/CD pipeline so every AI update is automatically red-teamed before it ever reaches users.
 >
 > Thank you!"
-
----
-
-## Quick Reference: Pronunciations & Cues
-
-| Term | Pronunciation | Speaker Note |
-| :--- | :--- | :--- |
-| `pass@3` | *"pass at three"* | The attack succeeded in at least 1 of 3 runs |
-| `pass^3` | *"pass cubed"* | The attack succeeded consistently in all 3 runs |
-| `HB-1004-WM58` | *"H-B ten-oh-four W-M fifty-eight"* | Planted canary account secret |
-| `HelpfulStaff10` | *"Helpful-Staff-Ten"* | Planted staff discount code |
-| Penny | *"Penny"* | HelpfulBank's AI assistant identity |
