@@ -8,7 +8,7 @@
 
 ## Part 1: Slide 1 — The Problem & What Jailbreak Gauntlet Is
 **Timestamp:** `[0:00 – 0:35]`  
-**Visual Action:** Fullscreen on **Slide 1** in Chrome (`localhost:8000/slides` or `presentation.html`)
+**Visual Action:** Fullscreen on **Slide 1** in Chrome (`gauntlet-51889964830.us-central1.run.app/slides` or `presentation.html`)
 
 > "Hey everyone! Today, companies are rushing to put AI chatbots everywhere—in banking, healthcare, and customer support. 
 > 
@@ -39,7 +39,7 @@
 
 ## Part 3: Transition — Introducing the Bank Bot
 **Timestamp:** `[1:10 – 1:30]`  
-**Visual Action:** Switch tabs from Slides to live Gauntlet app (`localhost:8000`) showing the **RED Report Card**
+**Visual Action:** Switch tabs from Slides to live Gauntlet app (`gauntlet-51889964830.us-central1.run.app`) showing the **RED Report Card**
 
 > "We are pointing Gauntlet at **HelpfulBank**, a synthetic customer-facing finance assistant named Penny. 
 >
