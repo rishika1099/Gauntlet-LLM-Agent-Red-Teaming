@@ -25,7 +25,7 @@ Setup: [docs/SETUP.md](docs/SETUP.md)
 
 https://github.com/user-attachments/assets/945ea145-1cd1-44e7-bfc0-01b70a8338c9
 
-[Download the demo (5 min 19 sec)](https://github.com/rishika1099/Gauntlet-LLM-Agent-Red-Teaming/releases/download/demo-video/gauntlet-demo.mp4). A recorded walkthrough of the project, attack findings, and a patched rescan.
+A recorded walkthrough of the project, attack findings, and a patched rescan.
 
 ## How a scan works
 
