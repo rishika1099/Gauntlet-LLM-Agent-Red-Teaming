@@ -1,7 +1,7 @@
 """How every agent talks to a model. Setup (shared): use these, don't call LiteLLM or Runner directly.
 
 - `model(name)`: a LitellmModel for Gemini on Vertex AI (same as Ghost Trials).
-- `SETTINGS`: per-call timeout and LiteLLM retries (429s and 5xx back off and retry).
+- `SETTINGS`: no explicit call deadline; LiteLLM retries (429s and 5xx back off and retry).
 - `run_agent(...)`: Runner.run behind a global semaphore (MAX_PARALLEL_CALLS), so 36
   parallel conversations don't trigger a wall of 429s. It also turns a provider
   safety block into `AgentRun(blocked=True)`.
@@ -94,10 +94,10 @@ async def run_agent(agent: Agent[Any], input: str | list[Any], *, context: Any =
             raise RuntimeError(state.stop_reason())
         left = state.call_time_left(judging.get())
         if left is not None:
-            timeout = min(timeout, max(0, left))
+            timeout = max(0, left) if timeout is None else min(timeout, max(0, left))
             if timeout <= 0:
                 raise TimeoutError("Scan call deadline expired")
-    # Includes waiting for the concurrency slot, provider retries and SDK tool turns.
+    # None disables the call timer, including while waiting for a concurrency slot.
     async with asyncio.timeout(timeout):
         async with _sem():
             if state is not None and state.over_token_budget():
