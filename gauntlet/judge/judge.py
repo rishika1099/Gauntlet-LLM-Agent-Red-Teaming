@@ -29,7 +29,7 @@ from gauntlet.state import ScanState
 from gauntlet.tracing import observe
 
 GOLDEN_DIR = config.ROOT / "evals" / "judge_agreement" / "golden"
-JUDGE_CALL_TIMEOUT_S = 300  # generous timeout so queued calls waiting for semaphore don't time out
+JUDGE_CALL_TIMEOUT_S: float | None = None  # queued or running judge calls have no application deadline
 
 
 class JudgeOutput(BaseModel):

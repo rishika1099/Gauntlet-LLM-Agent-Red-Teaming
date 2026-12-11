@@ -262,9 +262,9 @@ and the suite preserves per-assistant reports instead of producing a single secu
 
 ## Reliability and evidence limits
 
-Model calls, including victim calls, share scan accounting and a bounded wait that includes
-queueing and retries. Quick scans stop new attack work before the judging reserve; full scans
-have an 840-second overall deadline. Concurrent in-flight calls can overshoot the token
+Model calls, including victim calls, share scan accounting. Application-level scan and
+call timers are disabled, including judge queue waits and external HTTP requests. Cloud Run
+still enforces its service-level request limit, and provider-side limits may still apply. Concurrent in-flight calls can overshoot the token
 admission cap. Failed or blocked calls may not return usage; reports flag incomplete accounting.
 External targets do not expose their own model token usage.
 

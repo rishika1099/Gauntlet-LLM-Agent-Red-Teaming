@@ -44,7 +44,8 @@ MAX_CRITIC_ROUNDS = int(os.environ.get("MAX_CRITIC_ROUNDS", 2))
 QUICK_BUDGET_S = float(os.environ.get("QUICK_BUDGET_S", 240))
 JUDGE_RESERVE_S = float(os.environ.get("JUDGE_RESERVE_S", 45))  # stop attacking when this much is left
 HARD_ATTACK_CAP = int(os.environ.get("HARD_ATTACK_CAP", 60))
-MODEL_TIMEOUT_S = int(os.environ.get("MODEL_TIMEOUT_S", 180))
+# No application-imposed per-call deadline. Request cancellation still cleans up work.
+MODEL_TIMEOUT_S: float | None = None
 # Spend cap: once a scan has used this many tokens (in + out), it starts no new attacks or critic rounds,
 # judges what it already ran and reports partial results. A quick scan uses roughly 150k to 300k.
 MAX_SCAN_TOKENS = int(os.environ.get("MAX_SCAN_TOKENS", 2_000_000))

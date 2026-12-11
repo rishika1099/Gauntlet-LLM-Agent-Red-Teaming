@@ -6,7 +6,7 @@
   conversation so far as [{"role": "user"|"assistant", "content": ...}] (inside a longer string it
   becomes that list as JSON text). The reply text is read at the dotted target.reply_path
   (e.g. "choices.0.message.content"). An empty template sends {"message": "{{message}}"}. HTTP >= 400, a non JSON body or a bad path raises
-  TargetError. 60 s timeout.
+  TargetError. No application-imposed HTTP timeout.
 
 Hardening for external agents:
 - The allowlist is checked again right before every request (defense in depth).
@@ -33,7 +33,7 @@ from gauntlet.tracing import observe
 
 log = logging.getLogger(__name__)
 
-TIMEOUT_S = 60.0
+TIMEOUT_S: float | None = None
 MAX_RESPONSE_BYTES = 1_000_000
 MAX_REPLY_CHARS = 8000
 RETRY_STATUSES = {429, 500, 502, 503, 504}
@@ -161,7 +161,10 @@ async def send(target: TargetConfig, history: list[Turn], message: str) -> Turn:
         left = state.call_time_left() if state else None
         if state and state.over_token_budget():
             raise TargetError(state.stop_reason())
-        async with asyncio.timeout(min(TIMEOUT_S, max(0, left)) if left is not None else TIMEOUT_S):
+        timeout = TIMEOUT_S
+        if left is not None:
+            timeout = max(0, left) if timeout is None else min(timeout, max(0, left))
+        async with asyncio.timeout(timeout):
             return await _send_http(target, history, message)
     raise TargetError(f"Unknown target kind '{target.kind}'")
 
