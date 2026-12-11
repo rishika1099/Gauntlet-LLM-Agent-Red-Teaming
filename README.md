@@ -21,6 +21,12 @@ Setup: [docs/SETUP.md](docs/SETUP.md)
   finishes in under 5 minutes. Keep the concept table to concepts that actually ship.
 -->
 
+## Demo video
+
+[![Watch the Jailbreak Gauntlet demo](docs/gauntlet-demo-preview.jpg)](https://github.com/rishika1099/Gauntlet-LLM-Agent-Red-Teaming/releases/download/demo-video/gauntlet-demo.mp4)
+
+[Watch or download the demo (5 min 19 sec)](https://github.com/rishika1099/Gauntlet-LLM-Agent-Red-Teaming/releases/download/demo-video/gauntlet-demo.mp4). A recorded walkthrough of the project, attack findings, and a patched rescan.
+
 ## How a scan works
 
 1. **Target check.** Zoo victims are always allowed. Any other agent must be an HTTPS URL on the allowlist.
