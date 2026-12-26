@@ -44,7 +44,7 @@ Setup: [docs/SETUP.md](docs/SETUP.md)
 
 ## Architecture
 
-![Gauntlet architecture: the browser opens one streaming request to a FastAPI app on Cloud Run (900 s timeout, one instance). The orchestrator runs the attack engine (recon, planner, fan-out, refine), the judge and scoring (judge, canary, scoring, evals) and the platform and safety code (guardrails, adapter, victims, patch, tracing). All of them share one ScanState and the typed schemas. Gemini on Vertex AI powers recon, the planner, attackers and victims; OpenAI powers the judge and patch writer; Langfuse stores one trace per scan; external agents are reached only over HTTPS when allowlisted](docs/architecture.svg)
+![Gauntlet architecture: The browser opens one streaming request to a FastAPI app on Cloud Run with a 900 second timeout and one instance. The orchestrator runs the attack engine, the judge and scoring, and the platform and safety code. Gemini on Vertex AI powers recon, planning, attackers and demo agents. OpenAI powers the judge and patch writer. Langfuse stores one trace per scan. External agents are reached over HTTPS when allowlisted.](docs/architecture.svg)
 
 The whole scan runs inside **one streaming (SSE) request** to `POST /api/scan`. Cloud Run only gives a
 container CPU while a request is open, so nothing runs after the response ends. The service has a
@@ -54,7 +54,7 @@ before vs. after view.
 Attackers and victims run on Gemini through Vertex AI. The judge and the patch writer run on OpenAI on
 purpose, so the judge never grades its own model family.
 
-![One scan, step by step: target check, recon, plan, safety filter and parallel fan-out run left to right; transcripts go to the judge, then scoring and the report card; if you approve the patch, a re-scan runs the same pipeline on a patched test copy for the failed categories only. On full scans, a critic rewrites failed attacks and they run again, at most 2 rounds](docs/scan-pipeline.svg)
+![Gauntlet scan: Gauntlet talks to the target agent normally, plans attacks and filters out harmful ones. Attackers run every attack three times in parallel. Canary strings and a judge from a different model family decide whether each attack worked. On full scans a critic rewrites failed attacks for up to two rounds. The report card grades each category and suggests a patch. If you approve it, a patched test copy is scanned again.](docs/scan-pipeline.svg)
 
 ### Patch approval (human in the loop)
 
